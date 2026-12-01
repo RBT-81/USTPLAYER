@@ -1,0 +1,20 @@
+USTp.2 — v0.10 (test) — intégré au UST Player v118
+
+DANS LE PLAYER (comme USTp.1)
+- Catalogue › onglet « USTp.2 » : « + Nouveau USTp.2 », double-clic sur un signe (ou clic droit › Éditer dans USTp.2).
+- L'éditeur s'ouvre dans un ONGLET du board (à côté de « Board »), intégré ou flottant (⧉ : fenêtre déplaçable,
+  redimensionnable par le coin) ; « – » le range, « × » / « Annuler » ferment sans appliquer.
+- « Appliquer » (en bas) rend un cycle et l'écrit dans le signe (nouveau, ou celui qu'on édite), puis ferme.
+
+GÉNÉRATEUR (remplace « Pas à pas ») — « Nouveau… » comme USTp.1
+- 1 Formes : combien (une, deux, trois, une masse de cinq), quelles figures (points, cercles, traits, polygones, mêlées), taille.
+- 2 Matière (pour toutes les formes) · 3 Lieu · 4 Mouvement : l'idée (tombe, bat, tremble, tourne, s'élance, dérive)
+  et, à plusieurs, le rapport (ensemble, en canon, poursuite, évitement, attraction, se heurtent) — ou en mots.
+- La note du signe s'écrit au fil des choix.
+
+ÉDITER › MOUVEMENT › ANIMÉ
+- Propriétés comme dans After Effects / Blender : Position X, Position Y, Rotation, Échelle, Opacité (+ Agitation,
+  Porosité en Avancé). Pour chacune : sa valeur à la tête de lecture (glisser / taper = une clé), ◆ poser / retirer une
+  clé ici, ◀ ▶ clé précédente / suivante, ◇ opérateur.
+- Créer le mouvement : REC geste (décompte, la souris), et « Créer le mouvement au son » (micro, fichier) : le son anime
+  l'objet sélectionné (sinon un idéogramme neuf).
