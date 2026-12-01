@@ -1,0 +1,27 @@
+USTp.2 — v0.9 (test)  — aussi intégré au UST Player v117 (bouton « USTp.2 » de la barre du haut)
+
+OPÉRATEURS sur tous les réglages
+- Devant chaque valeur : ◇. Clic → brancher un opérateur de la banque ou en créer un (LFO, ADSR, Rampe, Bruit, Pas).
+  ◆ coloré = branché. Action : ↔ de … à, ± autour, + ajoute, × enveloppe, avec ses curseurs. « Délier » : la valeur
+  revient à sa base. Bouger le curseur d'un réglage branché règle sa base.
+- Bouton « Op. » (barre de vue) : la banque et les réglages d'un opérateur (forme, horloge : cycle / tempo / secondes,
+  décalage, ADSR, pas à dessiner…), avec sa courbe et où il est branché.
+- Courbes du mouvement : Rotation / Échelle (Mouvement > Animé) ont leur ◇ (l'opérateur module la courbe).
+- Même format et même banque que le générateur de signes du player.
+
+UN RÉGLAGE = UNE FONCTION (plus de doublons)
+- Matière : les qualités cochées sont les seuls curseurs de ce qu'elles règlent ; en Avancé ne restent que les réglages
+  fins qui n'existent nulle part ailleurs (flexion, progressivité, durcissement, zone d'impact, reconstructions, comète).
+- Forme : « Épaisseur » d'un trait / cercle = l'épaisseur de la matière (chocs ET dessin).
+- Scène : la pesanteur se règle sous Pesanteur (Force, Direction), le vent sous Vent ; « Milieu » = traînée, frottement.
+- Générer : la taille du cadre est dans Scène seulement. Comportements : chercher / fuir (le reste est dans Énergie interne).
+- Éditeur de clés : interpolation et suppression (les valeurs se règlent sur les courbes et le tracé).
+
+BORDS
+- Les formes ne collent plus aux bords du cadre : elles rebondissent selon leur matière (élastique : fort, amortie : peu),
+  et le frottement le long des bords est bien plus faible.
+
+DANS LE UST PLAYER v117
+- « USTp.2 » ouvre l'éditeur ; ses opérateurs SONT la banque du projet (visibles dans « Op. » du générateur, et l'inverse) ;
+  les opérateurs « tempo » suivent le BPM.
+- « → Board » envoie un cycle au catalogue USTi ; clic droit sur ce USTi → « Éditer dans USTp.2 », puis « → Board » le remplace.
