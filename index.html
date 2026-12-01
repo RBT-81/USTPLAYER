@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ════════════════════════════════════════════════════════════════════════════
- UST PLAYER v112 — single-file visual animation player
+ UST PLAYER v115 — single-file visual animation player
 ════════════════════════════════════════════════════════════════════════════
 
  ONE self-contained HTML file: CSS + HTML + JavaScript (Canvas 2D and SVG).
@@ -19,6 +19,20 @@
      USTi  imported video / image sequence (kept as bitmap frames).
    The board can be snapshotted to PNG or mirrored in an external window. Long-term goal: a visual animated score
    driven by a MIDI/DSP clock for a DAW / Max / TouchDesigner pipeline — only the Clock facade exists so far.
+
+ CHANGES IN v115 (vs v114) — USTi video import fixed for a page opened as a local file and for Safari / Firefox:
+   ffmpeg.wasm loads its core straight from the CDN (classic worker, importScripts — no blob module import, refused under
+   file://); if ffmpeg still fails (offline, browser quirk) the browser's own <video> decoder takes over (fps measured with
+   requestVideoFrameCallback, frame-by-frame seeking). Error messages now give the real cause of both failures.
+
+ CHANGES IN v114 (vs v113) — More patterns in the kit (background plane and Texture FX): RGB streaks (glitch), flow lines
+   (warped contour bands, second-colour zone), fractal noise (mono / RGB), RGB noise, engraving (cuts following a tone —
+   noise, radial, linear —, cross-hatching in the darks, guilloche wave); presets.
+
+ CHANGES IN v113 (vs v112) — Background plane (« + fond » in Plans): plain colour, gradient, « Trame à points » and « Décor »
+   (dotted hills) — ports of Romain's two generators —, stripes, checker, dot grid, noise / paper, or an animation (USTi);
+   presets, scrolling, new seed every N bars; the plane keeps opacity / blend / outputs / FX and may hold signs. New FX
+   « Texture »: fills a sign (or a plane / the master) with these patterns (fill or multiply, scale, colours) (section 13t).
 
  CHANGES IN v112 (vs v111) — Recording of the outputs (« bounce », output panel): one output recorded as it plays, in H.264
    (MP4) or VP9 (WebM) in real time written to disk as it comes, as a JPEG / PNG sequence written image by image, or as
@@ -665,7 +679,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>UST Player v112b — bounce</title>
+<title>UST Player v115 — import USTi</title>
 <style>
 /* ════════════════════════════════════════════════════════════════════════════
  * UST PLAYER — STYLESHEET
@@ -4954,6 +4968,10 @@ html.tab .pip-btn svg { width: 15px; height: 15px }
 .rec-btn.dim, #rec-conv.dim { opacity: .4; pointer-events: none }
 @keyframes recBlink { 50% { background: rgba(160,20,15,.85) } }
 .pill.rec-pill { background: rgba(255,50,40,.85); color: #fff; border-color: rgba(255,90,70,.9); cursor: pointer }
+canvas.pl-bglayer { position: absolute; left: 0; top: 0; pointer-events: none }
+.pl-row.pl-isbg { box-shadow: inset 3px 0 0 rgba(110,168,255,.75) }
+#bg-ed .sr .sl, #bg-ed .fig-row .sl { min-width: 78px }
+#bg-ed select { flex: 1; min-width: 0 }
 </style>
 </head><body>
 <!-- ROOT: .screen = a column [ top bar | body ]. Everything below lives inside it. -->
@@ -4962,7 +4980,7 @@ html.tab .pip-btn svg { width: 15px; height: 15px }
      output info + board zoom, panel toggles, board background colour.
 -->
 <div class="topbar">
-  <span class="app-title">UST Player v112b</span>
+  <span class="app-title">UST Player v115</span>
   <div class="lang-sel" id="lang-sel" title="Langue de l'interface" data-noi18n><div class="tu" data-l="fr">FR</div><div class="tu" data-l="en">EN</div></div>
   <span class="pill live">LIVE</span>
   <span class="pill" id="cpill">0 actives</span>
@@ -17632,18 +17650,20 @@ function getFFmpeg() {
     const {
       FFmpeg
     } = window.FFmpegWASM;
-    const {
-      toBlobURL
-    } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/+esm');
+    // v115: no dynamic import() (refused for a page opened as a local file: « Failed to fetch dynamically imported module »)
+    const toBlobURL = async (url, mime) => URL.createObjectURL(new Blob([await (await fetch(url)).arrayBuffer()], { type: mime }));
     const ff = new FFmpeg();
     const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
-    const coreURL = await toBlobURL(baseURL + '/ffmpeg-core.js', 'text/javascript');
-    const wasmURL = await toBlobURL(baseURL + '/ffmpeg-core.wasm', 'application/wasm');
+    // v115: the core is loaded straight from the CDN with importScripts (allowed cross-origin in a classic worker, even for a page opened as a local file); no blob module
+    const coreURL = baseURL + '/ffmpeg-core.js';
+    const wasmURL = baseURL + '/ffmpeg-core.wasm';
     const workerChunkURL = await toBlobURL('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js', 'text/javascript');
     const OrigWorker = window.Worker;
     window.Worker = function(url, opts) {
       const s = url instanceof URL ? url.href : String(url);
-      return new OrigWorker(s.indexOf('814.ffmpeg.js') >= 0 ? workerChunkURL : url, opts);
+      // v115: classic worker (importScripts works for the core even when the page is a local file; a module worker would fall back to import(), refused there)
+      if (s.indexOf('814.ffmpeg.js') >= 0) return new OrigWorker(workerChunkURL);
+      return new OrigWorker(url, opts);
     };
     try {
       await ff.load({
@@ -17717,6 +17737,90 @@ async function extractFramesViaFFmpeg(file, SZ, onProgress) {
   };
 }
 
+
+/* v115 — NATIVE DECODING (fallback when ffmpeg.wasm cannot load or cannot read the file: offline, Safari/Firefox quirks…).
+   The browser's own <video> decoder is used: the frame rate is measured with requestVideoFrameCallback when available
+   (otherwise 25 fps), then the video is sought frame by frame and each frame drawn square (scale-to-cover + crop). */
+function errMsg(e) {
+  if (!e) return 'erreur inconnue';
+  if (e.message) return e.message;
+  if (e.type) return 'événement « ' + e.type + ' »';
+  try { return String(e); } catch (_) { return 'erreur inconnue'; }
+}
+function vidWait(v, ev, ms) {
+  return new Promise((res, rej) => {
+    let t;
+    const ok = () => { clearTimeout(t); v.removeEventListener(ev, ok); v.removeEventListener('error', ko); res(); };
+    const ko = () => { clearTimeout(t); v.removeEventListener(ev, ok); v.removeEventListener('error', ko); rej(new Error('format vidéo non lu par ce navigateur')); };
+    t = setTimeout(() => { v.removeEventListener(ev, ok); v.removeEventListener('error', ko); rej(new Error('délai dépassé (' + ev + ')')); }, ms);
+    v.addEventListener(ev, ok);
+    v.addEventListener('error', ko);
+  });
+}
+async function vidMeasureFps(v) {
+  if (!v.requestVideoFrameCallback) return 25;
+  const times = [];
+  await new Promise(res => {
+    let n = 0, done = false;
+    const end = () => { if (done) return; done = true; try { v.pause(); } catch (_) {} res(); };
+    const cb = (now, meta) => { times.push(meta.mediaTime); if (++n < 12 && !done) v.requestVideoFrameCallback(cb); else end(); };
+    v.requestVideoFrameCallback(cb);
+    v.play().catch(end);
+    setTimeout(end, 1500);
+  });
+  const d = [];
+  for (let i = 1; i < times.length; i++) { const x = times[i] - times[i - 1]; if (x > 0.004) d.push(x); }
+  if (!d.length) return 25;
+  d.sort((a, b) => a - b);
+  const fps = 1 / d[0];
+  return Math.max(1, Math.min(60, Math.round(fps * 100) / 100));
+}
+async function extractFramesNative(file, SZ, onProgress) {
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  const url = URL.createObjectURL(file);
+  v.src = url;
+  try {
+    await vidWait(v, 'loadeddata', 15000);
+    if (!v.videoWidth) throw new Error('format vidéo non lu par ce navigateur');
+    if (onProgress) onProgress('décodage (navigateur)...');
+    const fps = await vidMeasureFps(v);
+    const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 1 / fps;
+    const n = Math.max(1, Math.min(FFMPEG_FRAME_CAP, Math.round(dur * fps)));
+    const oc = document.createElement('canvas');
+    oc.width = SZ; oc.height = SZ;
+    const octx = oc.getContext('2d');
+    const frames = [];
+    for (let i = 0; i < n; i++) {
+      const t = Math.min(Math.max(0, dur - 0.001), (i + 0.5) / fps);
+      if (Math.abs(v.currentTime - t) > 1e-4) { v.currentTime = t; await vidWait(v, 'seeked', 5000); }
+      octx.clearRect(0, 0, SZ, SZ);
+      cropDraw(v, v.videoWidth, v.videoHeight, SZ, octx);
+      frames.push(oc.toDataURL('image/png'));
+      if (onProgress && (i % 5 === 0 || i === n - 1)) onProgress('frame ' + (i + 1) + '/' + n);
+    }
+    return { frames, fps };
+  } finally {
+    v.removeAttribute('src'); try { v.load(); } catch (_) {}
+    URL.revokeObjectURL(url);
+  }
+}
+/* v115: ffmpeg first (exact frames, every codec incl. ProRes), then the browser's decoder; both failures are reported. */
+async function extractVideoFrames(file, SZ, onProgress) {
+  let e1;
+  try {
+    const r = await extractFramesViaFFmpeg(file, SZ, onProgress);
+    if (r.frames.length) return r;
+    e1 = new Error('aucune frame décodée');
+  } catch (e) { e1 = e; }
+  console.warn('[USTi] ffmpeg :', errMsg(e1), '— essai avec le décodeur du navigateur');
+  try {
+    return await extractFramesNative(file, SZ, onProgress);
+  } catch (e2) {
+    throw new Error('ffmpeg : ' + errMsg(e1) + ' / navigateur : ' + errMsg(e2));
+  }
+}
 /**
  * Loads an image File into an HTMLImageElement (object URL — revoke it after use).
  */
@@ -17724,7 +17828,7 @@ function loadImg(file) {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => res(img);
-    img.onerror = rej;
+    img.onerror = () => rej(new Error('image illisible : ' + file.name));
     img.src = URL.createObjectURL(file);
   });
 }
@@ -17958,7 +18062,7 @@ async function runVidImport(files, name) {
   try {
     let frames, fps;
     if (isSingleMedia) {
-      const res = await extractFramesViaFFmpeg(files[0], SZ, st => sImpStatus('Import "' + label + '": ' + st));
+      const res = await extractVideoFrames(files[0], SZ, st => sImpStatus('Import "' + label + '": ' + st));
       frames = res.frames.map(img => ({
         paths: [],
         img
@@ -17986,8 +18090,8 @@ async function runVidImport(files, name) {
     sImpStatus('Import "' + label + '" termine (' + frames.length + ' frames, ' + fps + ' ips).');
     setTimeout(() => sImpStatus(''), 4000);
   } catch (e) {
-    if (runVidImport.batch) runVidImport.batch.push('« ' + label + ' » : ' + e.message);  // v97: reported at the end of a multiple import
-    else uiAlert("Échec de l'import : " + e.message);
+    if (runVidImport.batch) runVidImport.batch.push('« ' + label + ' » : ' + errMsg(e));  // v97: reported at the end of a multiple import
+    else uiAlert("Échec de l'import : " + errMsg(e));
     sImpStatus('');
   }
 }
@@ -19017,6 +19121,7 @@ function genOut(ctx, idx, scl) {
 }
 /** Fingerprint of what the output window shows; null = something must be redrawn every frame (bitmap items, random FX). */
 function genOutSig(W, H) {
+  if (PL && PL.list.some(p => p.kind === 'bg')) return null;   // v113: background plane (may move)
   if (typeof PV !== 'undefined' && (PV.on || PV.fade)) return null;   // v111: programme / fade: always paint
   if (PL && PL.list.length > 1) return null;   // v98: several planes: always paint
   if (typeof OUTS !== 'undefined' && OUTS && OUTS.length > 1) return null;   // v99: several outputs
@@ -25396,7 +25501,7 @@ function brdSave() {
     tbx: { cur: TBX.cur, pass: TBX.pass, seqLoop: TBX.seqLoop, list: TBX.list.map((t, k) => ({ name: t.name, dur: t.dur, st: k === TBX.cur ? null : t.st })) },
     fxb: typeof FXB !== 'undefined' && FXB ? JSON.parse(JSON.stringify(FXB)) : null, fxm: typeof FXM !== 'undefined' && FXM ? FXM.slice() : null,   // v101
     outs: typeof OUTS !== 'undefined' && OUTS ? OUTS.map(o => ({ id: o.id, name: o.name, kind: o.kind, addr: o.addr })) : null,   // v99
-    pl: PL ? { cur: PL.cur, list: PL.list.map((p, k) => ({ name: p.name, vis: p.vis, opa: p.opa, blend: p.blend, st: k === PL.cur ? null : p.st, outs: p.outs, fx: p.fx, kind: p.kind })) } : null   // v98
+    pl: PL ? { cur: PL.cur, list: PL.list.map((p, k) => ({ name: p.name, vis: p.vis, opa: p.opa, blend: p.blend, st: k === PL.cur ? null : p.st, outs: p.outs, fx: p.fx, kind: p.kind, bg: p.bg ? JSON.parse(JSON.stringify(p.bg)) : undefined })) } : null   // v98
   };
 }
 function brdLoad(o) {
@@ -25415,7 +25520,7 @@ function brdLoad(o) {
   TBX.seqOn = false;
   TBX.next = null;
   const pl = o.pl;   // v98: planes of the current tableau (the active one is the live board)
-  PL.list = pl && Array.isArray(pl.list) && pl.list.length ? pl.list.map(p => Object.assign(plMeta(p.name), { vis: p.vis !== false, opa: p.opa == null ? 100 : p.opa, blend: p.blend || 'normal', st: p.st ? tbxClone(p.st) : null, outs: p.outs, fx: p.fx, kind: p.kind })) : [plMeta('Plan 1')];
+  PL.list = pl && Array.isArray(pl.list) && pl.list.length ? pl.list.map(p => Object.assign(plMeta(p.name), { vis: p.vis !== false, opa: p.opa == null ? 100 : p.opa, blend: p.blend || 'normal', st: p.st ? tbxClone(p.st) : null, outs: p.outs, fx: p.fx, kind: p.kind, bg: p.bg ? JSON.parse(JSON.stringify(p.bg)) : undefined })) : [plMeta('Plan 1')];
   if (typeof FXB !== 'undefined') { FXB = Array.isArray(o.fxb) ? JSON.parse(JSON.stringify(o.fxb)) : []; FXM = Array.isArray(o.fxm) ? o.fxm.slice() : []; if (!o.fxb) fxMigrateMaster(); FX_VER++; setTimeout(() => { if (typeof fxUI === 'function') fxUI(); }, 0); }  // v101
   if (typeof OUTS !== 'undefined') { OUTS = Array.isArray(o.outs) && o.outs.length ? o.outs.map(x => ({ id: x.id, name: x.name, kind: x.kind || 'window', addr: x.addr || '' })) : [{ id: 'main', name: 'Main', kind: 'window', addr: '' }]; if (!OUTS.some(x => x.id === 'main')) OUTS.unshift({ id: 'main', name: 'Main', kind: 'window', addr: '' }); setTimeout(() => { if (typeof outUI === 'function') outUI(); }, 0); }  // v99
   PL.cur = pl ? Math.max(0, Math.min(PL.list.length - 1, pl.cur | 0)) : 0;
@@ -25852,6 +25957,7 @@ const FXT = {
   particles: { l: 'Particules', g: 'dev', p: { dens: [20, 0, 100, 1, 'Densité'], size: [1.5, .2, 10, .1, 'Taille'], spread: [1, .1, 4, .05, 'Dispersion'] }, c: { col: '#ffffff' } },
   tremble: { l: 'Tremblé', g: 'dev', p: { amp: [2, 0, 20, .1, 'Amplitude'] } },
   deform: { l: 'Déformation', g: 'dev', p: { amt: [4, 0, 50, .5, 'Quantité'] } },
+  texture: { l: 'Texture', g: 'gen', p: { pat: [0, 0, 11, 1, 'Motif', ['Trame à points', 'Rayures', 'Damier', 'Grille de points', 'Bruit / papier', 'Décor (collines)', 'Dégradé', 'Stries RGB (glitch)', 'Lignes de flux', 'Bruit fractal', 'Bruit RVB', 'Gravure (tailles-douces)']], scl: [100, 10, 400, 1, 'Échelle %'], dens: [60, 1, 100, 1, 'Densité (trame)'], dot: [2, .1, 10, .1, 'Taille du point'], per: [16, 2, 120, 1, 'Période px'], ang: [45, 0, 180, 1, 'Angle °'], seed: [1, 1, 999, 1, 'Graine'], ground: [0, 0, 1, 1, 'Fond du motif', ['Transparent', 'Couleur 2']], mode: [0, 0, 1, 1, 'Mode', ['Remplir', 'Multiplier']], mix: [100, 0, 100, 1, 'Mix %'] }, c: { col: '#ffffff', col2: '#000000' } },   // v113
   trails: { l: 'Rémanence', g: 'comp', p: { decay: [85, 0, 98, 1, 'Persistance %'], zoom: [0, -5, 5, .1, 'Zoom %/image'], rot: [0, -10, 10, .1, 'Rotation °/image'], dx: [0, -20, 20, .5, 'Décalage X'], dy: [0, -20, 20, .5, 'Décalage Y'], hue: [0, -30, 30, 1, 'Teinte °/image'], add: [0, 0, 1, 1, 'Fusion', ['Normal', 'Addition']] } },
   delay: { l: 'Écho / delay', g: 'comp', p: { n: [3, 1, 8, 1, 'Copies'], t: [.5, .0625, 4, .0625, 'Retard (temps)'], op: [60, 0, 100, 1, 'Opacité des échos %'], dx: [0, -100, 100, 1, 'Décalage X / copie'], dy: [0, -100, 100, 1, 'Décalage Y / copie'], scl: [100, 50, 150, 1, 'Échelle % / copie'], hue: [0, -180, 180, 1, 'Teinte ° / copie'], add: [0, 0, 1, 1, 'Fusion', ['Normal', 'Addition']] } },
   mosaic: { l: 'Mosaïque', g: 'comp', p: { size: [12, 2, 120, 1, 'Taille px'] } },
@@ -26424,7 +26530,7 @@ function fxCard(f, i, n) {
   if (open) {
     h += '<div class="fx-body">';
     for (const k in T.p) h += fxParamRow(f, k);
-    for (const k in (T.c || {})) h += '<div class="fx-pr"><span class="sl">Couleur</span><input type="color" value="' + (f.c[k] || '#ffffff') + '" data-fxc="' + k + '"></div>';
+    for (const k in (T.c || {})) h += '<div class="fx-pr"><span class="sl">' + (k === 'col2' ? 'Couleur 2' : 'Couleur') + '</span><input type="color" value="' + (f.c[k] || '#ffffff') + '" data-fxc="' + k + '"></div>';
     if (T.g === 'comp') h += '<div class="rp-who">Composition : agit sur un plan ou le master, visible dans les sorties (fenêtre de sortie, snapshot) et sur le board avec « FX board ».</div>';
     if (T.g === 'gen' && !FX_CANVAS_FILTER) h += '<div class="rp-who">Ce navigateur ne sait pas filtrer les canvas : visible sur le board seulement.</div>';
     h += '</div>';
@@ -26761,7 +26867,7 @@ function plEmpty() {
 }
 /** Tableau state = every plane (the active one captured live). */
 function tbxCapture() {
-  return { planes: PL.list.map((p, k) => ({ name: p.name, vis: p.vis, opa: p.opa, blend: p.blend, outs: p.outs, fx: p.fx, kind: p.kind, st: k === PL.cur ? plCapture() : tbxClone(p.st) })), pcur: PL.cur };
+  return { planes: PL.list.map((p, k) => ({ name: p.name, vis: p.vis, opa: p.opa, blend: p.blend, outs: p.outs, fx: p.fx, kind: p.kind, bg: p.bg ? JSON.parse(JSON.stringify(p.bg)) : undefined, st: k === PL.cur ? plCapture() : tbxClone(p.st) })), pcur: PL.cur };
 }
 function tbxEmptyLike() {
   const s = tbxCapture();
@@ -26771,7 +26877,7 @@ function tbxEmptyLike() {
 function tbxApply(st) {
   if (!st) st = tbxCapture();
   if (!st.planes) st = { planes: [Object.assign(plMeta('Plan 1'), { st })], pcur: 0 };   // an older single-board state
-  PL.list = st.planes.map(p => Object.assign(plMeta(p.name), { vis: p.vis !== false, opa: p.opa == null ? 100 : p.opa, blend: p.blend || 'normal', outs: p.outs, fx: p.fx, kind: p.kind, st: p.st ? tbxClone(p.st) : null }));
+  PL.list = st.planes.map(p => Object.assign(plMeta(p.name), { vis: p.vis !== false, opa: p.opa == null ? 100 : p.opa, blend: p.blend || 'normal', outs: p.outs, fx: p.fx, kind: p.kind, bg: p.bg ? JSON.parse(JSON.stringify(p.bg)) : undefined, st: p.st ? tbxClone(p.st) : null }));
   if (!PL.list.length) PL.list = [plMeta('Plan 1')];
   PL.cur = Math.max(0, Math.min(PL.list.length - 1, st.pcur | 0));
   const s = PL.list[PL.cur].st || plEmpty();
@@ -27858,7 +27964,7 @@ function pvCapture() {
   const st = tbxClone(tbxCapture());
   return {
     n: ++PV.n,
-    planes: st.planes.map(p => Object.assign(plMeta(p.name), { vis: p.vis !== false, opa: p.opa == null ? 100 : p.opa, blend: p.blend || 'normal', outs: p.outs, fx: p.fx, kind: p.kind, st: p.st })),
+    planes: st.planes.map(p => Object.assign(plMeta(p.name), { vis: p.vis !== false, opa: p.opa == null ? 100 : p.opa, blend: p.blend || 'normal', outs: p.outs, fx: p.fx, kind: p.kind, bg: p.bg ? JSON.parse(JSON.stringify(p.bg)) : undefined, st: p.st })),
     fxb: JSON.parse(JSON.stringify(FXB || [])),
     fxm: (FXM || []).slice()
   };
@@ -28277,12 +28383,521 @@ function recUI() {
 const _recOutUI = outUI;
 outUI = function () { const r = _recOutUI.apply(this, arguments); if (!REC.on) recUI(); return r; };
 
+// ===== 13t MOTIFS · PLAN FOND · TEXTURE (v113) =====
+// A pattern engine shared by the background plane and the Texture FX: plain colour, gradient, « Trame à points » (dotted
+// field: density, regularity, size variation, quasicrystal, diagonal screen, cut — after Romain's generator), « Décor »
+// (dotted hills in bands — after his décor generator), stripes, checker, dot grid, noise; and, for the background plane only,
+// an animation (a USTi, e.g. a drawn décor loop). The background plane is an ordinary plane (it may also hold signs) whose
+// background is drawn first; it may scroll and change seed every N bars. Texture fills the signs (or a plane / the master)
+// with a pattern: « Remplir » (the pattern replaces the colour, a transparent ground perforates the sign) or « Multiplier ».
+function patRng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PAT_T = { solid: 'Couleur unie', gradient: 'Dégradé', trame: 'Trame à points', decor: 'Décor (collines pointillées)', lines: 'Rayures', checker: 'Damier', grid: 'Grille de points', noise: 'Bruit / papier', streaks: 'Stries RGB (glitch)', flow: 'Lignes de flux', fractal: 'Bruit fractal', rgbnoise: 'Bruit RVB', engrave: 'Gravure (tailles-douces)', usti: 'Animation (USTi)' };
+function patDefaults() {
+  return { type: 'gradient', c1: '#0b0d14', c2: '#2b3350', ink: '#e8e4d8', clear: false, ang: 90, radial: false, seed: 1,
+    density: 55, regularity: 20, size: 2.2, sizeVar: 35, penrose: 0, diagInt: 0, diagAngle: 45, diagPeriod: 24, cutMode: 'none', cutThickness: 60, cutAngle: 45,
+    nBands: 4, nPeaks: 4, dDensity: 100, dotSize: 2.2, thickness: 35, relief: 35, detail: 25,
+    period: 24, duty: 30, lAng: 45, nSize: 2, nAmt: 60,
+    sDens: 85, sLen: 60, sPal: 'rgb', sNoise: 35, sW: 1, sDir: 'v',
+    fLines: 40, fScale: 50, fWarp: 60, fZone: 0, ink2: '#d8341c', fSoft: 30,
+    oct: 5, fCol: 'mono', eTone: 'noise', eCross: 55, eWave: 0, eAng2: 60,
+    usti: '', fit: 'cover', sx: 0, sy: 0, reseed: 0 };
+}
+/* --- Trame à points (port of the generator, synchronous, any W × H; sizes in output px) --- */
+function patTrame(x, W, H, P, ink) {
+  const spacing = 85 - (P.density - 1) / 99 * 81, rand = patRng(P.seed * 9781 + 17);
+  const phases = [rand(), rand(), rand(), rand(), rand()].map(v => v * Math.PI * 2), qP = spacing * 2.1;
+  const quasi = (px, py) => { let s = 0; for (let k = 0; k < 5; k++) { const th = k * 2 * Math.PI / 5; s += Math.cos(2 * Math.PI * (px * Math.cos(th) / qP + py * Math.sin(th) / qP) + phases[k]); } return (s + 5) / 10; };
+  const cell = Math.max(spacing / 2.3, .75, Math.max(W, H) / 1400), cols = Math.ceil(W / cell), rows = Math.ceil(H / cell), pen = P.penrose / 100, cand = [];
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+    const cx = i * cell + (rand() - .5) * cell * .92, cy = j * cell + (rand() - .5) * cell * .92;
+    if (cx < 0 || cy < 0 || cx > W || cy > H) { rand(); rand(); continue; }
+    const rv = rand();
+    cand.push({ x: cx, y: cy, f: (1 - pen) * rv + pen * quasi(cx, cy), r: rand() });
+  }
+  cand.sort((a, b) => b.f - a.f);
+  const md = spacing * .6, hc = Math.max(md, 1), hash = new Map(), acc = [];
+  for (const c of cand) {
+    const gx = Math.floor(c.x / hc), gy = Math.floor(c.y / hc);
+    let ok = true;
+    for (let dx = -1; dx <= 1 && ok; dx++) for (let dy = -1; dy <= 1 && ok; dy++) {
+      const a = hash.get((gx + dx) * 65536 + gy + dy); if (!a) continue;
+      for (const q of a) { const ex = q.x - c.x, ey = q.y - c.y; if (ex * ex + ey * ey < md * md) { ok = false; break; } }
+    }
+    if (ok) { acc.push(c); const k = gx * 65536 + gy; (hash.get(k) || hash.set(k, []).get(k)).push(c); }
+  }
+  const reg = P.regularity / 100, tY = spacing * Math.sqrt(3) / 2;
+  const di = P.diagInt / 100, da = P.diagAngle * Math.PI / 180, dp = Math.max(P.diagPeriod, 2), ca = P.cutAngle * Math.PI / 180, ct = Math.max(P.cutThickness, 1), sv = P.sizeVar / 100;
+  const m2 = n => ((n % 2) + 2) % 2;
+  x.fillStyle = ink;
+  x.beginPath();
+  for (const p of acc) {
+    const row = Math.round(p.y / tY), xo = row % 2 === 0 ? 0 : spacing / 2, col = Math.round((p.x - xo) / spacing);
+    const px = p.x + (col * spacing + xo - p.x) * reg, py = p.y + (row * tY - p.y) * reg;
+    if (P.cutMode === 'diagonal' && m2(Math.floor((px * Math.cos(ca) + py * Math.sin(ca)) / ct)) !== 0) continue;
+    if (P.cutMode === 'checker') { const rx = px * Math.cos(ca) + py * Math.sin(ca), ry = -px * Math.sin(ca) + py * Math.cos(ca); if (m2(Math.floor(rx / ct) + Math.floor(ry / ct)) !== 0) continue; }
+    const df = di > 0 ? .5 + .5 * Math.sin(2 * Math.PI * (px * Math.cos(da) + py * Math.sin(da)) / dp) : 1;
+    if (di > 0 && p.r > 1 - di * (1 - df)) continue;
+    let r = P.size * 2 * (1 + (p.r - .5) * 2 * sv);
+    if (di > 0) r *= 1 - di * .35 * (1 - df);
+    r = Math.max(r, .15);
+    x.moveTo(px + r, py); x.arc(px, py, r, 0, Math.PI * 2);
+  }
+  x.fill();
+}
+/* --- Décor : dotted hills in bands (port of the décor generator) --- */
+function patDecor(x, W, H, P, ink) {
+  const rng = s => { const r = patRng(s); let sp = null; return { n: r, g() { if (sp !== null) { const v = sp; sp = null; return v; } let u, v, s2; do { u = r() * 2 - 1; v = r() * 2 - 1; s2 = u * u + v * v; } while (s2 >= 1 || s2 === 0); const m = Math.sqrt(-2 * Math.log(s2) / s2); sp = v * m; return u * m; } }; };
+  const smooth = (arr, win, it) => { win = Math.max(2, Math.floor(win)); let o = Float64Array.from(arr); const n = o.length; for (let k = 0; k < it; k++) { const pad = win >> 1, pd = new Float64Array(n + 2 * pad); for (let i = 0; i < pad; i++) pd[i] = o[0]; for (let i = 0; i < n; i++) pd[pad + i] = o[i]; for (let i = 0; i < pad; i++) pd[pad + n + i] = o[n - 1]; const cs = new Float64Array(pd.length + 1); for (let i = 0; i < pd.length; i++) cs[i + 1] = cs[i] + pd[i]; const r = new Float64Array(n); for (let i = 0; i < n; i++) r[i] = (cs[i + win] - cs[i]) / win; o = r; } return o; };
+  const norm = a => { let m = 0; for (const v of a) m += v; m /= a.length; let mx = 1e-9; const c = new Float64Array(a.length); for (let i = 0; i < a.length; i++) { c[i] = a[i] - m; mx = Math.max(mx, Math.abs(c[i])); } for (let i = 0; i < a.length; i++) c[i] /= mx; return c; };
+  const oct = (w, div, s, it) => { const r = rng(s), raw = new Float64Array(w); for (let i = 0; i < w; i++) raw[i] = r.g(); return norm(smooth(raw, w / div, it)); };
+  const lerp = (a, b, t) => a + (b - a) * t, seed = P.seed | 0 || 7, dot = Math.max(P.dotSize, Math.sqrt(W * H / 6e6));
+  const Wr = Math.max(40, Math.round(W / dot)), Hr = Math.max(20, Math.round(H / dot)), nB = P.nBands, nP = P.nPeaks;
+  const rr = rng(seed + 999), mw = new Float64Array(Wr), sig = (1 / nP) * Wr * .45;
+  for (let p = 0; p < nP; p++) { const x0 = (p + .5) / nP * Wr, m = .85 + rr.n() * .4; for (let i = 0; i < Wr; i++) { const d = i - x0; mw[i] += m * Math.exp(-(d * d) / (2 * sig * sig)); } }
+  const relief = P.relief / 100, thick = P.thickness / 100, det = P.detail / 100, amp = lerp(.06, .3, relief), gap = lerp(.015, .16, thick), ow = lerp(.1, .65, det), o1d = lerp(14, 4, det), gA = lerp(.015, .09, det);
+  const tops = [];
+  for (let i = 0; i < nB; i++) {
+    const t = nB > 1 ? i / (nB - 1) : 0, bf = lerp(.28, .8, t), am = amp * lerp(.75, 1.35, t), o1 = oct(Wr, o1d, seed * 13 + i * 7 + 1, 5), o2 = oct(Wr, 40, seed * 13 + i * 7 + 100, 3), c = new Float64Array(Wr);
+    for (let k = 0; k < Wr; k++) c[k] = Math.min(Hr * .98, Math.max(Hr * .02, Hr * bf - Hr * am * mw[k] + Hr * am * ow * o1[k] + Hr * am * ow * .35 * o2[k]));
+    tops.push(c);
+  }
+  for (let i = 1; i < nB; i++) for (let k = 0; k < Wr; k++) tops[i][k] = Math.max(tops[i][k], tops[i - 1][k] + Hr * gap);
+  const lo = oct(Wr, o1d, seed * 13 + 999, 5), bl = new Float64Array(Wr);
+  for (let k = 0; k < Wr; k++) bl[k] = Math.min(Hr * .995, Math.max(Hr * .97 + Hr * amp * .35 * lo[k], tops[nB - 1][k] + Hr * gap * 1.4));
+  const col = FX_HX(ink).map(v => Math.round(v * 255)), img = new ImageData(Wr, Hr), d = img.data, dm = P.dDensity / 100;
+  for (let i = 0; i < nB; i++) {
+    const t = nB > 1 ? i / (nB - 1) : 0, den = Math.min(.97, Math.max(.02, lerp(.07, .92, t) * dm)), top = tops[i], bot = i < nB - 1 ? tops[i + 1] : bl;
+    const r = patRng((i + 1) * 777001 + Math.round(den * 1e5) + seed), rg = patRng((i + 1) * 555001 + seed);
+    for (let k = 0; k < Wr; k++) {
+      const y0 = Math.max(0, Math.floor(top[k])), y1 = Math.min(Hr, Math.ceil(bot[k]));
+      for (let y = y0; y < y1; y++) { const dd = Math.min(1, Math.max(0, den + (rg() * 2 - 1) * gA)); if (r() < dd) { const q = (y * Wr + k) * 4; d[q] = col[0]; d[q + 1] = col[1]; d[q + 2] = col[2]; d[q + 3] = 255; } }
+    }
+  }
+  const o = document.createElement('canvas'); o.width = Wr; o.height = Hr; o.getContext('2d').putImageData(img, 0, 0);
+  x.imageSmoothingEnabled = false; x.drawImage(o, 0, 0, Wr, Hr, 0, 0, W, H); x.imageSmoothingEnabled = true;
+}
+/* --- v114 : Stries RGB (glitch) — vertical streaks of saturated colours, run lengths and grain --- */
+function patStreaks(x, W, H, P) {
+  const vert = P.sDir !== 'h', L = vert ? W : H, M = vert ? H : W, w = Math.max(1, Math.round(P.sW)), r = patRng(P.seed * 7919 + 3);
+  const PAL = P.sPal === 'cmy' ? [[0, 255, 255], [255, 0, 255], [255, 255, 0], [255, 255, 255], [20, 20, 20]] : P.sPal === 'mono' ? [FX_HX(P.ink).map(v => v * 255), [255, 255, 255], [128, 128, 128], [30, 30, 30]] : [[255, 40, 40], [40, 255, 60], [60, 90, 255], [255, 0, 255], [0, 255, 255], [255, 240, 0], [255, 255, 255], [15, 15, 15]];
+  const img = x.getImageData(0, 0, W, H), d = img.data, dens = P.sDens / 100, meanL = 4 + P.sLen / 100 * M * .6, nz = P.sNoise / 100 * 140, g = FX_HX(P.c1).map(v => v * 255);
+  for (let c = 0; c < L; c += w) {
+    let y = 0;
+    while (y < M) {
+      const len = Math.max(1, Math.round(-Math.log(1 - r()) * meanL)), on = r() < dens, col = PAL[(r() * PAL.length) | 0];
+      for (let k = 0; k < len && y < M; k++, y++) for (let q = 0; q < w && c + q < L; q++) {
+        const px = vert ? c + q : y, py = vert ? y : c + q, i = (py * W + px) * 4, j = (r() - .5) * nz;
+        if (on) { d[i] = col[0] + j; d[i + 1] = col[1] + j; d[i + 2] = col[2] + j; d[i + 3] = 255; }
+        else if (!P.clear) { d[i] = g[0] + j * .3; d[i + 1] = g[1] + j * .3; d[i + 2] = g[2] + j * .3; d[i + 3] = 255; }
+      }
+    }
+  }
+  x.putImageData(img, 0, 0);
+}
+/* --- v114 : Lignes de flux — bands following a warped noise field (contour lines, engraving), with a second-colour zone --- */
+function patNoise2(seed) {
+  const r = patRng(seed), N = 256, perm = new Uint8Array(512), val = new Float32Array(N);
+  for (let i = 0; i < N; i++) { perm[i] = i; val[i] = r(); }
+  for (let i = N - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0, t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+  for (let i = 0; i < N; i++) perm[N + i] = perm[i];
+  const sm = t => t * t * (3 - 2 * t);
+  const n = (px, py) => { const xi = Math.floor(px), yi = Math.floor(py), xf = px - xi, yf = py - yi, X = xi & 255, Y = yi & 255;
+    const a = val[perm[X + perm[Y]]], b = val[perm[X + 1 + perm[Y]]], c = val[perm[X + perm[Y + 1]]], e = val[perm[X + 1 + perm[Y + 1]]], u = sm(xf), v = sm(yf);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v; };
+  return (px, py) => n(px, py) * .55 + n(px * 2.03 + 17.1, py * 2.03 + 3.7) * .3 + n(px * 4.1 + 5.3, py * 4.1 + 11.9) * .15;
+}
+function patFlow(x, W, H, P) {
+  const f = patNoise2(P.seed * 4129 + 11), f2 = patNoise2(P.seed * 977 + 5), sc = 1 / (60 + P.fScale * 8), wp = P.fWarp / 100 * 3.5, nl = 4 + P.fLines * .9;
+  const duty = P.duty / 100, soft = .02 + P.fSoft / 100 * .2, ink = FX_HX(P.ink).map(v => v * 255), ink2 = FX_HX(P.ink2).map(v => v * 255), g = FX_HX(P.c1).map(v => v * 255), zone = P.fZone / 100;
+  const img = x.getImageData(0, 0, W, H), d = img.data;
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const u = px * sc, v = py * sc, wx = f(u * .7 + 9.2, v * .7) * wp, wy = f(u * .7, v * .7 + 4.4) * wp;
+    const h = f(u + wx, v + wy), t = h * nl, fr = t - Math.floor(t);
+    const lineA = Math.max(0, Math.min(1, ((duty / 2) - Math.abs(fr - .5)) / soft + .5));
+    const z = zone > 0 && f2(u * .45 + 31, v * .45) < zone * .75 + .12 ? 1 : 0, c = z ? ink2 : ink, i = (py * W + px) * 4;
+    if (P.clear) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = lineA * 255; }
+    else { d[i] = g[0] + (c[0] - g[0]) * lineA; d[i + 1] = g[1] + (c[1] - g[1]) * lineA; d[i + 2] = g[2] + (c[2] - g[2]) * lineA; d[i + 3] = 255; }
+  }
+  x.putImageData(img, 0, 0);
+}
+/* --- v114 : fractal noise (fBm, mono / duotone / RVB), RGB grain, engraving --- */
+function patFbm(seed, oct) {
+  const bases = []; for (let o = 0; o < oct; o++) bases.push(patNoise2(seed * 31 + o * 101));
+  return (px, py) => { let s = 0, a = .5, fq = 1, n = 0; for (let o = 0; o < oct; o++) { s += a * bases[o](px * fq, py * fq); n += a; a *= .5; fq *= 2.02; } return s / n; };
+}
+function patFractal(x, W, H, P) {
+  const k = 2, w = Math.ceil(W / k), h = Math.ceil(H / k), oct = Math.max(1, Math.min(8, Math.round(P.oct))), sc = 1 / (20 + P.fScale * 6) * k, con = .5 + P.nAmt / 100 * 3;
+  const F = [patFbm(P.seed, oct)]; if (P.fCol === 'rgb') F.push(patFbm(P.seed + 7, oct), patFbm(P.seed + 13, oct));
+  const g = FX_HX(P.c1).map(v => v * 255), c = FX_HX(P.ink).map(v => v * 255), o = document.createElement('canvas'); o.width = w; o.height = h;
+  const ox = o.getContext('2d'), img = ox.createImageData(w, h), d = img.data, cl = v => Math.max(0, Math.min(1, (v - .5) * con + .5));
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+    const i = (py * w + px) * 4, u = px * sc, v = py * sc;
+    if (F.length === 3) { d[i] = cl(F[0](u, v)) * 255; d[i + 1] = cl(F[1](u, v)) * 255; d[i + 2] = cl(F[2](u, v)) * 255; d[i + 3] = 255; }
+    else { const t = cl(F[0](u, v)); if (P.clear) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = t * 255; } else { d[i] = g[0] + (c[0] - g[0]) * t; d[i + 1] = g[1] + (c[1] - g[1]) * t; d[i + 2] = g[2] + (c[2] - g[2]) * t; d[i + 3] = 255; } }
+  }
+  ox.putImageData(img, 0, 0); x.drawImage(o, 0, 0, w * k, h * k);
+}
+function patRgbNoise(x, W, H, P) {
+  const s = Math.max(1, Math.round(P.nSize)), w = Math.ceil(W / s), h = Math.ceil(H / s), r = patRng(P.seed * 613 + 1), am = P.nAmt / 100, mono = P.sPal === 'mono';
+  const g = FX_HX(P.c1).map(v => v * 255), o = document.createElement('canvas'); o.width = w; o.height = h;
+  const ox = o.getContext('2d'), img = ox.createImageData(w, h), d = img.data;
+  for (let i = 0; i < w * h; i++) {
+    const q = i * 4, a = mono ? r() : 0;
+    for (let c = 0; c < 3; c++) { const v = mono ? a * 255 : r() * 255; d[q + c] = P.clear ? v : g[c] + (v - g[c]) * am; }
+    d[q + 3] = P.clear ? am * 255 : 255;
+  }
+  ox.putImageData(img, 0, 0); x.imageSmoothingEnabled = false; x.drawImage(o, 0, 0, w * s, h * s); x.imageSmoothingEnabled = true;
+}
+/* engraving: parallel cuts whose width follows a tone (noise, radial or linear), cross-hatching in the darks, optional wave (guilloche) */
+function patEngrave(x, W, H, P) {
+  const per = Math.max(2, P.period), a = P.lAng * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), a2 = a + P.eAng2 * Math.PI / 180, c2 = Math.cos(a2), s2 = Math.sin(a2);
+  const f = patFbm(P.seed * 17 + 2, 4), sc = 1 / (40 + P.fScale * 8), wv = P.eWave / 100 * per * 2.5, cross = P.eCross / 100, soft = .6 / per + .04;
+  const ink = FX_HX(P.ink).map(v => v * 255), g = FX_HX(P.c1).map(v => v * 255), img = x.getImageData(0, 0, W, H), d = img.data, con = 1 + P.nAmt / 100 * 2;
+  const cx = W / 2, cy = H / 2, R = Math.hypot(cx, cy);
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    let T;
+    if (P.eTone === 'radial') T = 1 - Math.hypot(px - cx, py - cy) / R;
+    else if (P.eTone === 'linear') T = (px * sa - py * ca) / (Math.abs(W * sa) + Math.abs(H * ca)) + .5;
+    else T = f(px * sc, py * sc);
+    T = Math.max(0, Math.min(1, (T - .5) * con + .5));
+    const v = px * ca + py * sa, u = -px * sa + py * ca + (wv ? Math.sin(v / (per * 6)) * wv : 0), fr = (u / per) % 1, fp = fr < 0 ? fr + 1 : fr;
+    let A = Math.max(0, Math.min(1, (T * .48 - Math.abs(fp - .5)) / soft + .5));
+    if (cross < 1 && T > cross) {
+      const u2 = -px * s2 + py * c2, f2 = ((u2 / per) % 1 + 1) % 1, w2 = (T - cross) / (1 - cross) * .45;
+      A = Math.max(A, Math.max(0, Math.min(1, (w2 - Math.abs(f2 - .5)) / soft + .5)));
+    }
+    const i = (py * W + px) * 4;
+    if (P.clear) { d[i] = ink[0]; d[i + 1] = ink[1]; d[i + 2] = ink[2]; d[i + 3] = A * 255; }
+    else { d[i] = g[0] + (ink[0] - g[0]) * A; d[i + 1] = g[1] + (ink[1] - g[1]) * A; d[i + 2] = g[2] + (ink[2] - g[2]) * A; d[i + 3] = 255; }
+  }
+  x.putImageData(img, 0, 0);
+}
+/** Renders pattern P into a W × H canvas (ground included unless P.clear). */
+function patRender(cv, W, H, P) {
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const x = cv.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
+  x.clearRect(0, 0, W, H);
+  const T = P.type;
+  if (T === 'gradient') {
+    let g;
+    if (P.radial) g = x.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2);
+    else { const a = P.ang * Math.PI / 180, r = (Math.abs(W * Math.cos(a)) + Math.abs(H * Math.sin(a))) / 2; g = x.createLinearGradient(W / 2 - Math.cos(a) * r, H / 2 - Math.sin(a) * r, W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); }
+    g.addColorStop(0, P.c1); g.addColorStop(1, P.c2);
+    x.fillStyle = g; x.fillRect(0, 0, W, H); return cv;
+  }
+  if (!P.clear || T === 'solid') { x.fillStyle = P.c1; x.fillRect(0, 0, W, H); }
+  if (T === 'solid') return cv;
+  if (T === 'trame') patTrame(x, W, H, P, P.ink);
+  else if (T === 'decor') patDecor(x, W, H, P, P.ink);
+  else if (T === 'streaks') patStreaks(x, W, H, P);
+  else if (T === 'flow') patFlow(x, W, H, P);
+  else if (T === 'fractal') patFractal(x, W, H, P);
+  else if (T === 'rgbnoise') patRgbNoise(x, W, H, P);
+  else if (T === 'engrave') patEngrave(x, W, H, P);
+  else if (T === 'lines' || T === 'checker') {
+    const per = Math.max(2, P.period), a = P.lAng * Math.PI / 180, R = Math.hypot(W, H);
+    x.save(); x.translate(W / 2, H / 2); x.rotate(a); x.fillStyle = P.ink;
+    if (T === 'lines') { const w = per * P.duty / 100; for (let u = -R; u < R; u += per) x.fillRect(u, -R, w, 2 * R); }
+    else { let r = 0; for (let v = -R; v < R; v += per, r++) for (let u = -R + (r % 2) * per; u < R; u += 2 * per) x.fillRect(u, v, per, per); }
+    x.restore();
+  } else if (T === 'grid') {
+    const per = Math.max(2, P.period), r = Math.max(.3, P.size * 1.5); x.fillStyle = P.ink; x.beginPath();
+    for (let v = per / 2, row = 0; v < H + per; v += per * .866, row++) for (let u = (row % 2) * per / 2; u < W + per; u += per) { x.moveTo(u + r, v); x.arc(u, v, r, 0, Math.PI * 2); }
+    x.fill();
+  } else if (T === 'noise') {
+    const s = Math.max(1, Math.round(P.nSize)), w = Math.ceil(W / s), h = Math.ceil(H / s), img = x.createImageData(w, h), d = img.data, r = patRng(P.seed * 131 + 7), c = FX_HX(P.ink).map(v => v * 255), am = P.nAmt / 100;
+    for (let i = 0; i < w * h; i++) { const q = i * 4, t = r() * am; d[q] = c[0]; d[q + 1] = c[1]; d[q + 2] = c[2]; d[q + 3] = t * 255; }
+    const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').putImageData(img, 0, 0);
+    x.imageSmoothingEnabled = s < 3; x.drawImage(o, 0, 0, w * s, h * s); x.imageSmoothingEnabled = true;
+  }
+  return cv;
+}
+/* ---- background plane ---- */
+const BG_C = new WeakMap();
+function bgSeedEff(B) { return (B.seed | 0) + (B.reseed > 0 ? Math.floor((typeof gBeat === 'number' ? gBeat : 0) / Math.max(1, B.reseed * (sTimeSigNum || 4))) : 0); }
+function bgCanvas(p) {
+  const B = p.bg; if (!B || B.type === 'usti') return null;
+  const P = Object.assign({}, B, { seed: bgSeedEff(B) }), key = JSON.stringify([P.type, P.c1, P.c2, P.ink, P.clear, P.ang, P.radial, P.seed, P.density, P.regularity, P.size, P.sizeVar, P.penrose, P.diagInt, P.diagAngle, P.diagPeriod, P.cutMode, P.cutThickness, P.cutAngle, P.nBands, P.nPeaks, P.dDensity, P.dotSize, P.thickness, P.relief, P.detail, P.period, P.duty, P.lAng, P.nSize, P.nAmt, P.sDens, P.sLen, P.sPal, P.sNoise, P.sW, P.sDir, P.fLines, P.fScale, P.fWarp, P.fZone, P.ink2, P.fSoft, P.oct, P.fCol, P.eTone, P.eCross, P.eWave, P.eAng2, outW, outH]);
+  let e = BG_C.get(p);
+  if (!e || e.key !== key) { const cv = e ? e.cv : document.createElement('canvas'); patRender(cv, outW, outH, P); e = { key, cv }; BG_C.set(p, e); }
+  return e.cv;
+}
+const bgUC = document.createElement('canvas');
+/** Draws the background of plane p into ctx (output scale scl, offset ox, oy). */
+function bgDraw(ctx, p, scl, ox, oy) {
+  const B = p && p.bg; if (!B) return;
+  const W = outW * scl, H = outH * scl;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(ox, oy, W, H); ctx.clip();
+  if (B.type === 'usti') {
+    const u = typeof uiL !== 'undefined' && (uiL.find(v => v.id === B.usti) || uaL.find(v => v.id === B.usti));
+    if (!B.clear) { ctx.fillStyle = B.c1; ctx.fillRect(ox, oy, W, H); }
+    if (u) {
+      const s = Math.min(1024, Math.ceil(Math.max(W, H)));
+      if (bgUC.width !== s) { bgUC.width = s; bgUC.height = s; }
+      try { dA(bgUC.getContext('2d'), s, u, {}, null); } catch (e) {}
+      let dw = W, dh = H;
+      if (B.fit === 'cover') dw = dh = Math.max(W, H); else if (B.fit === 'contain') dw = dh = Math.min(W, H);
+      ctx.drawImage(bgUC, ox + (W - dw) / 2, oy + (H - dh) / 2, dw, dh);
+    }
+  } else {
+    const cv = bgCanvas(p);
+    if (cv) {
+      const t = typeof gT === 'number' ? gT : 0, dx = ((B.sx * t % outW) + outW) % outW * scl, dy = ((B.sy * t % outH) + outH) % outH * scl;
+      if (!dx && !dy) ctx.drawImage(cv, ox, oy, W, H);
+      else for (const ix of [-1, 0]) for (const iy of [-1, 0]) ctx.drawImage(cv, ox + dx + ix * W, oy + dy + iy * H, W, H);
+    }
+  }
+  ctx.restore();
+}
+var BG_SKIP = false;
+const _bgLive = plLiveDraw;
+plLiveDraw = function (ctx, scl, ox, oy, outId, plane) { if (plane && plane.kind === 'bg' && !BG_SKIP) bgDraw(ctx, plane, scl, ox, oy); return _bgLive.apply(this, arguments); };
+const _bgState = plStateDraw;
+plStateDraw = function (ctx, st, scl, ox, oy, outId, plane) { if (plane && plane.kind === 'bg' && !BG_SKIP) bgDraw(ctx, plane, scl, ox, oy); return _bgState.apply(this, arguments); };
+// board: one layer per background plane (its background only; its signs keep their usual layer / live canvases)
+const _bgLayers = plLayersTick;
+plLayersTick = function (force) {
+  BG_SKIP = true;
+  try { _bgLayers.apply(this, arguments); } finally { BG_SKIP = false; }
+  const oa = getOA(); if (!oa || !PL) return;
+  const keep = new Set(), k0 = Math.min(1, Math.max(.1, zoom * Math.min(2, window.devicePixelRatio || 1)));
+  PL.list.forEach((p, k) => {
+    if (p.kind !== 'bg' || !p.vis || !p.bg) return;
+    keep.add(p);
+    let c = [...oa.querySelectorAll('canvas.pl-bglayer')].find(x => x._pl === p);
+    if (!c) { c = document.createElement('canvas'); c.className = 'pl-bglayer'; c._pl = p; }
+    if (k <= PL.cur) { if (oa.firstChild !== c) oa.insertBefore(c, oa.firstChild); c.style.zIndex = '0'; }
+    else { if (!c.isConnected) oa.insertBefore(c, document.getElementById('meta-layer')); c.style.zIndex = '1'; }
+    const W = Math.max(1, Math.round(outW * k0)), H = Math.max(1, Math.round(outH * k0));
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; c._k = ''; }
+    c.style.width = outW + 'px'; c.style.height = outH + 'px';
+    c.style.opacity = String(p.opa / 100);
+    c.style.mixBlendMode = p.blend && p.blend !== 'normal' ? blCss(p.blend) : '';
+    FX_CSS = true;
+    try { const fl = fxFilter(document, fxList(p.fx).concat(fxList(FXM)), 1); if (c.style.filter !== fl) c.style.filter = fl; } finally { FX_CSS = false; }
+    const B = p.bg, anim = B.type === 'usti' || B.sx || B.sy || B.reseed > 0, key = JSON.stringify(B) + W + 'x' + H;
+    if (!anim && c._k === key) return;
+    c._k = key;
+    const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    bgDraw(x, p, k0, 0, 0);
+  });
+  oa.querySelectorAll('canvas.pl-bglayer').forEach(c => { if (!keep.has(c._pl)) c.remove(); });
+};
+const BG_PRESETS = {
+  'Nuit bleue (dégradé)': { type: 'gradient', c1: '#06070c', c2: '#26304f', ang: 90 },
+  'Halo central': { type: 'gradient', c1: '#2a2c33', c2: '#000000', radial: true },
+  'Trame fine': { type: 'trame', c1: '#0b0b0d', ink: '#d9d4c4', density: 70, size: 1.2, sizeVar: 40, regularity: 10 },
+  'Trame quasicristal': { type: 'trame', c1: '#efeee8', ink: '#17160f', density: 60, size: 2.4, penrose: 100, regularity: 0 },
+  'Trame gravure': { type: 'trame', c1: '#0e0d0b', ink: '#e8e2cf', density: 75, size: 1.8, diagInt: 80, diagPeriod: 22 },
+  'Collines pointillées': { type: 'decor', c1: '#f4f2ea', ink: '#141310', nBands: 4, nPeaks: 4, relief: 40, detail: 30 },
+  'Collines nuit': { type: 'decor', c1: '#07080c', ink: '#c9d3ff', nBands: 5, nPeaks: 3, relief: 55, detail: 45, dotSize: 2.6 },
+  'Rayures diagonales': { type: 'lines', c1: '#111111', ink: '#2a2a2a', period: 30, duty: 45, lAng: 45 },
+  'Damier': { type: 'checker', c1: '#121212', ink: '#1e1e1e', period: 60, lAng: 0 },
+  'Papier': { type: 'noise', c1: '#ece8dc', ink: '#5a5240', nSize: 1, nAmt: 22 },
+  'Glitch RGB': { type: 'streaks', c1: '#0a0a0a', sPal: 'rgb', sDens: 88, sLen: 55, sNoise: 40, sW: 1 },
+  'Glitch CMJ': { type: 'streaks', c1: '#101010', sPal: 'cmy', sDens: 70, sLen: 80, sNoise: 30, sW: 2 },
+  'Lignes de flux': { type: 'flow', c1: '#f3efe8', ink: '#151515', fLines: 85, fScale: 85, fWarp: 35, duty: 50 },
+  'Flux noir et rouge': { type: 'flow', c1: '#f3efe8', ink: '#151515', ink2: '#d8341c', fLines: 90, fScale: 75, fWarp: 45, duty: 50, fZone: 45 },
+  'Nuages fractals': { type: 'fractal', c1: '#05060a', ink: '#c9d6ff', fScale: 60, oct: 6, nAmt: 35 },
+  'Fractal RVB': { type: 'fractal', fCol: 'rgb', fScale: 40, oct: 5, nAmt: 60 },
+  'Bruit RVB': { type: 'rgbnoise', c1: '#000000', nSize: 1, nAmt: 100 },
+  'Bruit RVB gros grain': { type: 'rgbnoise', c1: '#000000', nSize: 4, nAmt: 70 },
+  'Gravure': { type: 'engrave', c1: '#f2eee4', ink: '#141414', period: 9, lAng: 20, eTone: 'noise', eCross: 60, fScale: 45, nAmt: 40 },
+  'Gravure radiale': { type: 'engrave', c1: '#f2eee4', ink: '#1a2a4a', period: 6, lAng: 0, eTone: 'radial', eCross: 65, nAmt: 60 },
+  'Guilloché': { type: 'engrave', c1: '#0c0d10', ink: '#d9c48a', period: 9, lAng: 0, eTone: 'linear', eWave: 60, eCross: 100, nAmt: 20 },
+  'Flux nuit': { type: 'flow', c1: '#05070c', ink: '#9fc4ff', ink2: '#ff6a3c', fLines: 30, fScale: 60, fWarp: 55, duty: 35, fZone: 20 }
+};
+function bgNew() {
+  PL.list[PL.cur].st = plCapture();
+  const st = plEmpty();
+  PL.list.unshift(Object.assign(plMeta('Fond'), { kind: 'bg', bg: patDefaults(), st: null }));
+  PL.cur = 0;
+  plApply(st);
+  plUI();
+  kbToast('Plan Fond créé (en dessous des autres)');
+}
+/* ---- editor (column Plans, when the active plane is a background) ---- */
+function bgRow(lbl, k, min, max, step, B) { return '<div class="sr"><span class="sl">' + lbl + '</span><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + B[k] + '" data-bg="' + k + '"><span class="ev" data-bgv="' + k + '">' + B[k] + '</span></div>'; }
+function bgCol(lbl, k, B) { return '<div class="fig-row"><span class="sl">' + lbl + '</span><input type="color" value="' + B[k] + '" data-bg="' + k + '"></div>'; }
+function bgSel(lbl, k, opts, B) { return '<div class="fig-row"><span class="sl">' + lbl + '</span><select data-bg="' + k + '">' + opts.map(o => '<option value="' + o[0] + '"' + (String(B[k]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>'; }
+function bgChk(lbl, k, B) { return '<div class="fig-opts"><label><input type="checkbox" data-bg="' + k + '"' + (B[k] ? ' checked' : '') + '>' + lbl + '</label></div>'; }
+function bgEdUI() {
+  let box = document.getElementById('bg-ed');
+  const P = PL && PL.list[PL.cur];
+  if (!box) {
+    const ref = document.getElementById('pl-outs-all');
+    if (!ref) return;
+    box = document.createElement('div'); box.id = 'bg-ed';
+    ref.closest('.bot-col').appendChild(box);
+    box.addEventListener('input', bgEdInput); box.addEventListener('change', bgEdInput);
+    box.addEventListener('click', e => {
+      const t = e.target.closest('[data-bga]'); if (!t) return;
+      const Q = PL.list[PL.cur]; if (!Q || !Q.bg) return;
+      if (t.dataset.bga === 'seed') { Q.bg.seed = Math.floor(Math.random() * 99999); bgEdUI(); }
+    });
+  }
+  if (!P || P.kind !== 'bg' || !P.bg) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  box.style.display = '';
+  const B = P.bg, T = B.type;
+  let h = '<div class="ed-sec">Fond</div>' +
+    bgSel('Préréglage', '_pre', [['', '—']].concat(Object.keys(BG_PRESETS).map(k => [k, k])), { _pre: '' }) +
+    bgSel('Type', 'type', Object.keys(PAT_T).map(k => [k, PAT_T[k]]), B);
+  if (T === 'usti') {
+    const L = (typeof uiL !== 'undefined' ? uiL : []).concat(typeof uaL !== 'undefined' ? uaL : []);
+    h += bgSel('Animation', 'usti', [['', L.length ? '— choisir —' : '(importez des USTi)']].concat(L.map(u => [u.id, u.name])), B) +
+      bgSel('Cadrage', 'fit', [['cover', 'Remplir'], ['contain', 'Contenir'], ['stretch', 'Étirer']], B) + bgCol('Fond', 'c1', B) + bgChk('Fond transparent', 'clear', B);
+  } else {
+    h += bgCol(T === 'gradient' ? 'Couleur 1' : 'Fond', 'c1', B);
+    if (T === 'gradient') h += bgCol('Couleur 2', 'c2', B) + bgRow('Angle °', 'ang', 0, 360, 1, B) + bgChk('Radial', 'radial', B);
+    if (T !== 'solid' && T !== 'gradient') h += bgCol('Motif', 'ink', B) + bgChk('Fond transparent', 'clear', B);
+    if (T === 'trame') h += bgRow('Densité', 'density', 1, 100, 1, B) + bgRow('Régularité', 'regularity', 0, 100, 1, B) + bgRow('Taille', 'size', .1, 10, .1, B) + bgRow('Variation', 'sizeVar', 0, 100, 1, B) +
+      bgRow('Quasicristal', 'penrose', 0, 100, 1, B) + bgRow('Trame diag.', 'diagInt', 0, 100, 1, B) + bgRow('Angle diag.', 'diagAngle', 0, 180, 1, B) + bgRow('Période diag.', 'diagPeriod', 4, 80, 1, B) +
+      bgSel('Découpe', 'cutMode', [['none', 'Aucune'], ['diagonal', 'Diagonale'], ['checker', 'Carreaux']], B) + bgRow('Épaisseur', 'cutThickness', 6, 240, 2, B) + bgRow('Angle découpe', 'cutAngle', 0, 180, 1, B);
+    if (T === 'decor') h += bgRow('Bandes', 'nBands', 2, 8, 1, B) + bgRow('Crêtes', 'nPeaks', 1, 6, 1, B) + bgRow('Densité', 'dDensity', 40, 160, 1, B) + bgRow('Finesse px', 'dotSize', .5, 6, .1, B) +
+      bgRow('Épaisseur', 'thickness', 0, 100, 1, B) + bgRow('Relief', 'relief', 0, 100, 1, B) + bgRow('Détail', 'detail', 0, 100, 1, B);
+    if (T === 'lines') h += bgRow('Période px', 'period', 4, 200, 1, B) + bgRow('Épaisseur %', 'duty', 2, 98, 1, B) + bgRow('Angle °', 'lAng', 0, 180, 1, B);
+    if (T === 'checker') h += bgRow('Case px', 'period', 4, 300, 1, B) + bgRow('Angle °', 'lAng', 0, 90, 1, B);
+    if (T === 'grid') h += bgRow('Période px', 'period', 4, 200, 1, B) + bgRow('Taille', 'size', .1, 10, .1, B);
+    if (T === 'noise') h += bgRow('Grain px', 'nSize', 1, 12, 1, B) + bgRow('Intensité', 'nAmt', 0, 100, 1, B);
+    if (T === 'streaks') h += bgSel('Palette', 'sPal', [['rgb', 'RVB'], ['cmy', 'CMJ'], ['mono', 'Couleur du motif']], B) + bgSel('Sens', 'sDir', [['v', 'Vertical'], ['h', 'Horizontal']], B) + bgRow('Densité', 'sDens', 0, 100, 1, B) + bgRow('Longueur', 'sLen', 0, 100, 1, B) + bgRow('Largeur px', 'sW', 1, 8, 1, B) + bgRow('Grain', 'sNoise', 0, 100, 1, B);
+    if (T === 'fractal') h += bgSel('Couleurs', 'fCol', [['mono', 'Fond → motif'], ['rgb', 'RVB']], B) + bgRow('Échelle', 'fScale', 0, 100, 1, B) + bgRow('Octaves', 'oct', 1, 8, 1, B) + bgRow('Contraste', 'nAmt', 0, 100, 1, B);
+    if (T === 'rgbnoise') h += bgSel('Couleurs', 'sPal', [['rgb', 'RVB'], ['mono', 'Gris']], B) + bgRow('Grain px', 'nSize', 1, 16, 1, B) + bgRow('Intensité', 'nAmt', 0, 100, 1, B);
+    if (T === 'engrave') h += bgSel('Ton', 'eTone', [['noise', 'Bruit'], ['radial', 'Radial'], ['linear', 'Linéaire']], B) + bgRow('Pas px', 'period', 2, 40, 1, B) + bgRow('Angle °', 'lAng', 0, 180, 1, B) + bgRow('Contre-taille', 'eCross', 0, 100, 1, B) + bgRow('Angle 2 °', 'eAng2', 15, 165, 1, B) + bgRow('Ondulation', 'eWave', 0, 100, 1, B) + bgRow('Échelle', 'fScale', 0, 100, 1, B) + bgRow('Contraste', 'nAmt', 0, 100, 1, B);
+    if (T === 'flow') h += bgCol('Motif 2', 'ink2', B) + bgRow('Zone motif 2', 'fZone', 0, 100, 1, B) + bgRow('Lignes', 'fLines', 0, 100, 1, B) + bgRow('Échelle', 'fScale', 0, 100, 1, B) + bgRow('Torsion', 'fWarp', 0, 100, 1, B) + bgRow('Épaisseur %', 'duty', 2, 98, 1, B) + bgRow('Douceur', 'fSoft', 0, 100, 1, B);
+    if (T !== 'solid' && T !== 'gradient') h += '<div class="fig-row"><span class="sl">Graine</span><span class="ev">' + B.seed + '</span><div class="bbtn" data-bga="seed" title="Nouvelle variation">🎲</div></div>';
+    h += '<div class="ed-sec">Animation du fond</div>' + bgRow('Défil. X px/s', 'sx', -400, 400, 1, B) + bgRow('Défil. Y px/s', 'sy', -400, 400, 1, B) +
+      (T !== 'solid' && T !== 'gradient' ? bgRow('Graine / mesures', 'reseed', 0, 16, 1, B) : '');
+  }
+  h += '<div class="rp-who">Le fond est dessiné sous les signes du plan ; le plan garde opacité, fusion, sorties et FX.</div>';
+  box.innerHTML = h;
+}
+let bgEdT = 0;
+function bgEdInput(e) {
+  const t = e.target, k = t.dataset.bg, P = PL.list[PL.cur];
+  if (!k || !P || !P.bg) return;
+  if (k === '_pre') { if (t.value && BG_PRESETS[t.value]) { Object.assign(P.bg, patDefaults(), BG_PRESETS[t.value], { seed: P.bg.seed }); bgEdUI(); } return; }
+  const v = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value;
+  P.bg[k] = v;
+  const ev = t.parentNode.querySelector('[data-bgv="' + k + '"]'); if (ev) ev.textContent = v;
+  if (k === 'type' || t.tagName === 'SELECT' && e.type === 'change') bgEdUI();
+  plLayT = 0;
+}
+const _bgPlUI = plUI;
+plUI = function () { const r = _bgPlUI.apply(this, arguments); try { bgEdUI(); bgRowsMark(); } catch (e) {} return r; };
+function bgRowsMark() { document.querySelectorAll('#pl-list .pl-row').forEach(r => { const p = PL.list[+r.dataset.k]; r.classList.toggle('pl-isbg', !!(p && p.kind === 'bg')); }); }
+(function bgInit() {
+  const uc = document.getElementById('pl-add-uc');
+  if (uc) { const b = document.createElement('div'); b.className = 'bbtn'; b.id = 'pl-add-bg'; b.title = 'Plan Fond : couleur, dégradé, trame à points, décor, motif ou animation (sous les autres plans)'; b.textContent = '+ fond'; uc.after(b); b.addEventListener('click', bgNew); }
+  bgEdUI();
+})();
+/* ---- Texture FX ---- */
+var FX_CSS = false;
+const TEX_KEYS = ['trame', 'lines', 'checker', 'grid', 'noise', 'decor', 'gradient', 'streaks', 'flow', 'fractal', 'rgbnoise', 'engrave'];
+const TEX_C = new Map();
+function texSpec(f) {
+  const v = k => fxV(f, k), T = TEX_KEYS[Math.round(v('pat'))] || 'trame';
+  return Object.assign(patDefaults(), { type: T, ink: f.c.col || '#ffffff', c1: f.c.col2 || '#000000', c2: f.c.col2 || '#000000', clear: v('ground') < .5, seed: Math.round(v('seed')), density: v('dens'), size: v('dot'), sizeVar: 40, regularity: 15, period: v('per'), duty: 40, lAng: v('ang'), ang: v('ang'), nSize: 1, nAmt: 70, dotSize: Math.max(.5, v('dot')), nBands: 4, nPeaks: 3, relief: 45, detail: 30, sDens: v('dens'), sLen: 50, sNoise: 30, sW: Math.max(1, Math.round(v('dot') / 2)), sPal: 'rgb', fLines: Math.min(100, v('per') * 2), fScale: 10, fWarp: 70, duty: 50, fZone: 0, ink2: f.c.col2 || '#000000', oct: 5, fCol: 'mono', nAmt: 70, eTone: 'noise', eCross: 60, eWave: 0, eAng2: 60 });
+}
+/** The tile (384 px) of a Texture FX, cached. */
+function texTile(f) {
+  const P = texSpec(f), key = JSON.stringify(P);
+  let c = TEX_C.get(key);
+  if (!c) { c = patRender(document.createElement('canvas'), 384, 384, P); TEX_C.set(key, c); if (TEX_C.size > 40) TEX_C.delete(TEX_C.keys().next().value); }
+  return c;
+}
+/** Applies the Texture FX of `list` to canvas context x (its whole surface), pattern scale k (output px → canvas px). */
+function texApply(x, list, k, W, H, ox, oy) {
+  list.forEach(f => {
+    if (f.type !== 'texture' || !f.on) return;
+    const tile = texTile(f), pat = x.createPattern(tile, 'repeat'), s = k * fxV(f, 'scl') / 100, mix = fxV(f, 'mix') / 100;
+    if (pat.setTransform) pat.setTransform(new DOMMatrix().translate(ox || 0, oy || 0).scale(s));
+    const mul = fxV(f, 'mode') >= .5;
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+    if (!mul) { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = mix; x.fillStyle = pat; x.fillRect(0, 0, W, H); if (fxV(f, 'ground') < .5 && mix >= .99) { x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.fillStyle = pat; x.fillRect(0, 0, W, H); } }
+    else {
+      const cp = document.createElement('canvas'); cp.width = W; cp.height = H; cp.getContext('2d').drawImage(x.canvas, 0, 0);
+      x.globalCompositeOperation = 'multiply'; x.globalAlpha = mix; x.fillStyle = pat; x.fillRect(0, 0, W, H);
+      x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.drawImage(cp, 0, 0);
+    }
+    x.restore();
+  });
+}
+// item drawing: a chain with a Texture goes through an off-screen canvas (as the software FX do)
+fxItemDraw = function (ctx, a, P, scl, cx, cy, rot, alpha, comp, half, core) {
+  const svF = mFx, doc = ctx.canvas.ownerDocument || document;
+  mFx = fxItemG(a, P);
+  try {
+    const chain = fxItemChain(a), pix = !FX_URL_OK && chain.some(f => FX_PIX[f.type]), tex = chain.some(f => f.type === 'texture');
+    if (!pix && !tex) {
+      ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = comp; ctx.translate(cx, cy); ctx.rotate(rot);
+      if (FX_CANVAS_FILTER) { const fl = fxFilter(doc, chain, scl, !FX_URL_OK); if (fl) ctx.filter = fl; }
+      try { core(ctx); } finally { ctx.restore(); }
+      return;
+    }
+    const Hh = Math.min(1500, Math.ceil(half + 8)), S = 2 * Hh, t = fxPixCanvas(doc, S, 'item'), x = t.getContext('2d', { willReadFrequently: pix });
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
+    x.clearRect(0, 0, t.width, t.height);
+    x.save(); x.translate(Hh, Hh); x.rotate(rot);
+    if (FX_CANVAS_FILTER) { const fl = fxFilter(doc, chain, scl, !FX_URL_OK); if (fl) x.filter = fl; }
+    try { core(x); } finally { x.restore(); }
+    if (pix) x.putImageData(fxPixApply(x.getImageData(0, 0, S, S), chain), 0, 0);
+    if (tex) texApply(x, chain, scl, t.width, t.height, Hh, Hh);
+    ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = comp;
+    ctx.drawImage(t, 0, 0, S, S, cx - Hh, cy - Hh, S, S);
+    ctx.restore();
+  } finally { mFx = svF; }
+};
+// plane / master: texture over the composed layer
+const _texComp = fxComposite;
+fxComposite = function (off, list, key, scl, outId) {
+  const R = _texComp.apply(this, arguments);
+  if (!list.some(f => f.type === 'texture')) return R;
+  const doc = off.ownerDocument || document, st = fxCompState(doc, key, (outId || '') + '|tex'), o = fxScr(st, 'tex', off.width, off.height), x = o.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = R.filter || 'none';
+  x.clearRect(0, 0, o.width, o.height); x.drawImage(R.src, 0, 0); x.filter = 'none';
+  texApply(x, list, scl || 1, o.width, o.height, 0, 0);
+  return { src: o, filter: '' };
+};
+// board (CSS filters): Texture as an SVG filter (feImage tiled, kept in the sign)
+const _texPrims = fxPrims;
+fxPrims = function (list, scl) {
+  if (!list.some(f => f.type === 'texture')) return _texPrims(list, scl);
+  let h = '', n = 0, last = 'SourceGraphic';
+  list.forEach((f, i) => {
+    if (f.type !== 'texture') {
+      const sub = _texPrims([f], scl).replace(/SourceGraphic/g, last).replace(/result="r(\d+)"/g, (m, d) => 'result="t' + i + '_' + d + '"').replace(/in2?="r(\d+)"/g, (m, d) => m.replace('r' + d, 't' + i + '_' + d));
+      const ids = [...sub.matchAll(/result="([^"]+)"/g)];
+      if (ids.length) { h += sub; last = ids[ids.length - 1][1]; }
+      return;
+    }
+    const tile = texTile(f), url = tile._url || (tile._url = tile.toDataURL('image/png')), T = 384 * fxV(f, 'scl') / 100 * scl, mix = fxV(f, 'mix') / 100, mul = fxV(f, 'mode') >= .5, p = 'x' + i + '_';
+    h += '<feImage href="' + url + '" x="0" y="0" width="' + r3(T) + '" height="' + r3(T) + '" preserveAspectRatio="none" result="' + p + 'i"/><feTile in="' + p + 'i" result="' + p + 't"/>';
+    if (mul) h += '<feBlend in="' + p + 't" in2="' + last + '" mode="multiply" result="' + p + 'b"/><feComposite in="' + p + 'b" in2="' + last + '" operator="in" result="' + p + 'c"/>';
+    else h += '<feComposite in="' + p + 't" in2="' + last + '" operator="in" result="' + p + 'c"/>';
+    h += '<feComposite in="' + p + 'c" in2="' + last + '" operator="arithmetic" k1="0" k2="' + r3(mix) + '" k3="' + r3(1 - mix) + '" k4="0" result="' + p + 'o"/>';
+    last = p + 'o';
+  });
+  return h;
+};
+const _texFilter = fxFilter;
+fxFilter = function (doc, list, scl, noUrl) {
+  if (!list.some(f => f.type === 'texture')) return _texFilter(doc, list, scl, noUrl);
+  if (!FX_CSS) return _texFilter(doc, list.filter(f => f.type !== 'texture'), scl, noUrl);
+  // on the board the whole general chain goes into one SVG filter, so the texture keeps its place in the order
+  const L = list.filter(f => FXT[f.type].g === 'gen');
+  return L.length ? fxFilterUrl(doc, L, scl) : '';
+};
+const _texBoard = fxBoardTick;
+fxBoardTick = function () { FX_CSS = true; try { return _texBoard.apply(this, arguments); } finally { FX_CSS = false; } };
+
 // ===== 13q I18N : interface FR / EN (v109) =====
 // The UI is authored in French. In English mode a DOM translator rewrites text nodes and
 // title / placeholder attributes through a FR→EN dictionary plus patterns for dynamic strings.
 // Originals are kept on the nodes, so switching back to FR restores them exactly.
 var I18N_LANG = (function () { try { return localStorage.getItem('ustplayer.lang') || 'fr'; } catch (e) { return 'fr'; } })();
-var I18N_D = {"(comme le plan)": "(same as plane)", "(nouveau signe glissé sur ce point)": "(new sign dropped on this point)", "Nouveau USTa": "New USTa", "Nouveau USTp": "New USTp", "Nouvelle espèce USTc": "New USTc species", "plan": "plane", "sortie": "output", "tableau": "scene", "Addition": "Add", "Adresse IP (à venir)": "IP address (coming soon)", "Ajouter un point": "Add a point", "Alignement": "Alignment", "Aller vers un clic…": "Go to a click…", "Aller à…": "Go to…", "Aller à… (coordonnées)": "Go to… (coordinates)", "Aléatoire": "Random", "Anneau": "Ring", "Anneaux": "Rings", "Annuler": "Cancel", "Annuler point": "Undo point", "Aplatissement": "Flattening", "Appliquer": "Apply", "Après": "After", "Aucune : cliquez ◎ sur une vignette.": "None: click ◎ on a thumbnail.", "Auto : glisser hors d'un point crée un point": "Auto: dropping outside a point creates a point", "Avant": "Before", "Bascule (tient, puis passe vite)": "Toggle (holds, then passes quickly)", "Blanc": "White", "Brosses": "Brushes", "Bézier à poignées": "Bézier with handles", "Carré": "Square", "Centre X": "Center X", "Centre Y": "Center Y", "Cercle": "Circle", "Chaîne": "Chain", "Chaîne vide — « + FX » pour ajouter un effet, ou en reprendre un de la banque.": "Empty chain — “+ FX” to add an effect, or reuse one from the bank.", "Cliquez pour poser les nœuds (clic-glisser = courbe)": "Click to place nodes (click-drag = curve)", "Clés": "Keys", "Clés / courbes": "Keys / curves", "Coller": "Paste", "Coller (points libres)": "Paste (free points)", "Coller ici": "Paste here", "Colorisation": "Colorize", "Comportement…": "Behaviour…", "Contraste": "Contrast", "Copier": "Copy", "Couleur": "Colour", "Couleurs": "Colours", "Couper": "Cut", "Courbe": "Curve", "Courbes": "Curves", "Couronne": "Crown", "Crayon": "Pencil", "Croix": "Cross", "Curseurs": "Sliders", "Dans x cycles": "In x cycles", "Dans x mesures": "In x bars", "Dans x mesures (BPM)": "In x bars (BPM)", "Dans x temps": "In x beats", "Dans x temps (BPM)": "In x beats (BPM)", "Densité": "Density", "Densité couleur +": "Colour density +", "Densité couleur −": "Colour density −", "Dents": "Teeth", "Diamètre": "Diameter", "Différence": "Difference", "Disposition": "Layout", "Données": "Data", "Douceur %": "Softness %", "Dupliquer": "Duplicate", "Dupliquer vers un point libre": "Duplicate to a free point", "Durée": "Duration", "Déformation": "Deform", "Effacer": "Erase", "Electron requis": "Electron required", "Enregistrer .json": "Save .json", "Entrée blanc": "Fade in from white", "Entrée noir": "Fade in from black", "Espace : lecture / pause · G : générer · V : varier · clic sur une proposition : l'adopter": "Space: play / pause · G: generate · V: vary · click a proposal: adopt it", "Exporter…": "Export…", "Fenêtre": "Window", "Fenêtre externe": "External window", "Fixe": "Still", "Flou": "Blur", "Fond": "Background", "Fond du board": "Board background", "Forme": "Shape", "Fusain": "Charcoal", "Fusion": "Blend", "Glisser une vignette sur le board pose un individu. Double-clic ou « e » : éditeur du signe + comportement de l'espèce. Double-clic sur un individu du board : son comportement propre.": "Drag a thumbnail onto the board to place an individual. Double-click or “e”: sign editor + species behaviour. Double-click an individual on the board: its own behaviour.", "Grille": "Grid", "Grille BPM": "BPM grid", "Générateur de signes": "Sign generator", "Générer": "Generate", "Images": "Frames", "Images clés": "Keyframes", "Images de référence (épinglées)": "Reference frames (pinned)", "Images/s": "Frames/s", "Immédiat": "Immediate", "Incrustation": "Overlay", "Infini ∞": "Infinite ∞", "Intensité": "Intensity", "Inverser (garder les sombres)": "Invert (keep the darks)", "Inversion": "Invert", "L'épaisseur varie selon": "Thickness varies with", "La pression du stylet épaissit le trait. À la souris la pression n'est pas mesurée : l'épaisseur reste fixe.": "Pen pressure thickens the stroke. With a mouse, pressure is not measured: thickness stays fixed.", "Ligne": "Line", "Linéaire": "Linear", "Lissage": "Smoothing", "Lisse (Bézier auto)": "Smooth (auto Bézier)", "Liste": "List", "Lum. / Contraste": "Bright. / Contrast", "Luminosité": "Brightness", "Lumière crue": "Harsh light", "Lumière tamisée": "Soft light", "Masquer (garde la place)": "Hide (keeps its place)", "Master (toute la sortie)": "Master (whole output)", "Matière": "Matter", "Mesure": "Bar", "Mode board USTc": "USTc board mode", "Mouvement": "Movement", "Multiplicité": "Multiplicity", "Multiplier": "Multiply", "Même règle pour tous les points": "Same rule for all points", "Nb de dents": "Number of teeth", "Niveaux": "Levels", "Noir": "Black", "Nouveau tableau (copie de celui-ci)": "New scene (copy of this one)", "Nouveau tableau vide": "New empty scene", "Nouveau…": "New…", "Nuée": "Swarm", "Nuée en mouvement (particules)": "Moving swarm (particles)", "Nœuds": "Nodes", "Obscurcir": "Darken", "Opacité": "Opacity", "Ordre": "Order", "Outils": "Tools", "Ouvrir": "Open", "Paliers": "Steps", "Panneau": "Panel", "Particules": "Particles", "Persistance %": "Persistence %", "Peupler": "Populate", "Pinceau": "Brush", "Plan": "Plane", "Plan USTc créé (écosystème)": "USTc plane created (ecosystem)", "Plan actif": "Active plane", "Plans": "Planes", "Plateau": "Stage", "Poignées : taille, rotation": "Handles: size, rotation", "Point sélectionné —": "Selected point —", "Point sélectionné": "Selected point", "Points d'ancrage": "Anchor points", "Polygone": "Polygon", "Poses (sans dépassement)": "Poses (no overshoot)", "Pression": "Pressure", "Projet": "Project", "Quantité": "Amount", "Quantité %": "Amount %", "Rayon px": "Radius px", "Relancer le cycle": "Restart the cycle", "Relevés…": "Records…", "Remplacement": "Replacement", "Remplacement (tous les points)": "Replacement (all points)", "Rendu plein écran sans UI · double-clic dans la fenêtre = plein écran": "Full-screen render without UI · double-click in the window = full screen", "Retirer": "Remove", "Retirer le point": "Remove the point", "Retirer un point": "Remove a point", "Routage : clic droit sur un point, colonne « Point sélectionné », ou un plan entier (colonne « Plans »). IP et tablette : à venir.": "Routing: right-click a point, “Selected point” column, or a whole plane (“Planes” column). IP and tablet: coming soon.", "Règles": "Rules", "Récentes": "Recent", "Récit…": "Story…", "Réf.": "Ref.", "Réglages": "Settings", "Réinitialiser": "Reset", "Réinitialiser le board (9 points en grille)…": "Reset the board (9 points in a grid)…", "Réinitialiser taille, rotation, opacité, couleur": "Reset size, rotation, opacity, colour", "Rémanence": "Trails", "Répartition": "Distribution", "Résolution output": "Output resolution", "Rétablir": "Redo", "Seuil": "Threshold", "Seuil %": "Threshold %", "Seul le plan actif s'édite ; les autres s'affichent dessus / dessous.": "Only the active plane is edited; the others show above / below.", "Signe": "Sign", "Snap grille": "Grid snap", "Sortie": "Output", "Sortie blanc": "Fade out to white", "Sortie noir": "Fade out to black", "Sorties": "Outputs", "Spirale": "Spiral", "Stylo": "Pen", "Suite d'images PNG réunies dans un fichier .zip (une image par fichier). La transparence est possible. Fonctionne sans connexion.": "PNG image sequence in a .zip file (one image per file). Transparency is possible. Works offline.", "Sélection": "Selection", "Sélectionner les points avec ce signe": "Select points with this sign", "Sélectionner les points occupés": "Select occupied points", "Tableaux": "Scenes", "Tablette (à venir)": "Tablet (coming soon)", "Tablette": "Tablet", "Taille": "Size", "Teinte": "Hue", "Teinte / Sat. / Lum.": "Hue / Sat. / Light.", "Teinte °": "Hue °", "Temps": "Beat", "Terminer": "Finish", "Tolérance %": "Tolerance %", "Tourne": "Turns", "Tout désélectionner": "Deselect all", "Tout sélectionner": "Select all", "Tracez la figure sur le board": "Draw the figure on the board", "Tracé libre": "Freehand", "Trait": "Stroke", "Trame de la grille visible sur le board": "Grid lines visible on the board", "Transformation": "Transform", "Transparence": "Transparency", "Tremblé": "Tremble", "Unique": "Single", "Vague": "Wave", "Varier": "Vary", "Vers un clic…": "To a click…", "Video (MP4, MOV, AVI, MKV, ProRes, DNxHD...) a son framerate/duree natifs, GIF anime, ou suite d'images (25 ips). Clic droit sur une tuile pour changer le FPS.": "Video (MP4, MOV, AVI, MKV, ProRes, DNxHD...) at its native frame rate/duration, animated GIF, or image sequence (25 fps). Right-click a tile to change the FPS.", "Vider": "Empty", "Vider le point": "Empty the point", "Vider tout le board…": "Empty the whole board…", "Vit.": "Speed", "Vitesse": "Speed", "Vue": "View", "Vue — dessin": "View — drawing", "Vue — signe": "View — sign", "board allégé pendant le plein écran": "lighter board during full screen", "dbl-clic": "dbl-click", "fermée": "closed", "glisser le long de la forme": "slide along the shape", "graine": "seed", "ips": "fps", "supprime l'ancrage": "removes the anchor", "tous les points (rien de sélectionné)": "all points (nothing selected)", "toutes les formes": "all shapes", "« Générer » propose ici huit signes tirés au sort.": "“Generate” offers eight randomly drawn signs here.", "À la fin du cycle": "At the end of the cycle", "Éclaircir": "Lighten", "Écran": "Screen", "Éditer le signe…": "Edit the sign…", "Éditeur": "Editor", "Éditeur (800 px)": "Editor (800 px)", "Édition": "Editing", "Épaisseur": "Thickness", "Épingler": "Pin", "État": "State", "Étiq.": "Labels", "Étoile": "Star", "étirer": "stretch", "à la mesure": "on the bar", "Retirer du board": "Remove from the board", "tous les points suivent le plan": "all points follow the plane", "inverser": "reverse", "Vidéos / images… (plusieurs possibles)": "Videos / images… (several allowed)", "Bézier — clic : nœud · clic-glisser : courbe · glisser un nœud / une poignée": "Bézier — click: node · click-drag: curve · drag a node / a handle", "Séq.": "Seq.", "au temps": "on the beat", "immédiat": "immediate", "Main levée": "Freehand", "Main levée — tracez sur le board": "Freehand — draw on the board", "Retracer": "Redraw", "Fermer": "Close", "Exporter": "Export", "mémoriser": "store", "Activer / bypass": "Enable / bypass", "Affichage tablette : boutons agrandis, gestes tactiles, barre d'outils sur le board, tiroirs en portrait": "Tablet display: larger buttons, touch gestures, toolbar on the board, drawers in portrait", "Afficher / masquer l'éditeur (réglages)": "Show / hide the editor (settings)", "Afficher / masquer la vue (dessin et ligne de temps)": "Show / hide the view (drawing and timeline)", "Afficher / masquer la vue (signe)": "Show / hide the view (sign)", "Afficher / masquer le plan": "Show / hide the plane", "Afficher / masquer les réglages (brosses, couleurs, onion skin)": "Show / hide settings (brushes, colours, onion skin)", "Afficher le comportement en cours près de chaque individu": "Show the current behaviour next to each individual", "Ajouter cette couleur à ma palette": "Add this colour to my palette", "Ajouter un effet à cette chaîne : un nouveau, ou une instance de la banque (un même réglage partout)": "Add an effect to this chain: a new one, or an instance from the bank (same setting everywhere)", "Ajouter une forme": "Add a shape", "Aligner les points sélectionnés sur une ligne horizontale (même Y)": "Align selected points on a horizontal line (same Y)", "Aligner les points sélectionnés sur une ligne verticale (même X)": "Align selected points on a vertical line (same X)", "Annuler / Rétablir": "Undo / Redo", "Annuler : USTa / USTi (Cmd+Z)": "Undo: USTa / USTi (Cmd+Z)", "Annuler : affectations (Cmd+Z)": "Undo: assignments (Cmd+Z)", "Annuler : affectations, tableaux, points (Cmd+Z)": "Undo: assignments, scenes, points (Cmd+Z)", "Annuler : tableaux (Cmd+Z)": "Undo: scenes (Cmd+Z)", "Annuler (Cmd+Z)": "Undo (Cmd+Z)", "Rétablir (Cmd+Maj+Z)": "Redo (Cmd+Shift+Z)", "Annuler l'export": "Cancel the export", "Annuler le dernier trait": "Undo the last stroke", "Appliquer et fermer": "Apply and close", "Brancher un opérateur (LFO, ADSR…) — ou glisser un opérateur sur cette ligne": "Plug in an operator (LFO, ADSR…) — or drag an operator onto this row", "Cadence des aperçus quand « Tout lire » est enclenché (images par seconde)": "Preview rate when “Play all” is on (frames per second)", "Ce qui se passe quand on glisse un nouvel élément du catalogue sur un point déjà occupé": "What happens when a new catalogue item is dropped on an occupied point", "Ce qui se passe quand on glisse un nouvel élément sur un point déjà occupé": "What happens when a new item is dropped on an occupied point", "Clic : aller · glisser : déplacer · bord droit : durée · double-clic : renommer · clic droit : options": "Click: go · drag: move · right edge: duration · double-click: rename · right-click: options", "Clic : aller à ce tableau · double-clic : renommer · clic droit / appui long : options": "Click: go to this scene · double-click: rename · right-click / long press: options", "Clic : réglages · glisser : changer l'ordre · double-clic : bypass": "Click: settings · drag: reorder · double-click: bypass", "Clé à la tête de lecture, sur la courbe active": "Key at the playhead, on the active curve", "Coller après la sélection (Cmd+V)": "Paste after the selection (Cmd+V)", "Comportement de l'espèce / de l'individu sélectionné": "Behaviour of the selected species / individual", "Copie indépendante ici": "Independent copy here", "Copier les images sélectionnées (Cmd+C)": "Copy selected frames (Cmd+C)", "Couleur du trait": "Stroke colour", "Couper (Cmd+X)": "Cut (Cmd+X)", "Descendre le plan actif": "Move the active plane down", "Dessiner": "Draw", "Disposer les points sur une figure, ou tracer la figure (main levée, Bézier)": "Lay out points on a figure, or draw the figure (freehand, Bézier)", "Double-clic : renommer": "Double-click: rename", "Dupliquer (Cmd+D)": "Duplicate (Cmd+D)", "Dupliquer l'espèce sélectionnée (Cmd+D)": "Duplicate the selected species (Cmd+D)", "Dupliquer le plan actif": "Duplicate the active plane", "Durée des transitions en temps (synchro BPM) : « Aller à », « Vers un clic », glissement le long de la forme. 0 = immédiat": "Transition duration in beats (BPM sync): “Go to”, “To a click”, sliding along the shape. 0 = immediate", "Décaler les points d'un cran en arrière sur la figure": "Shift points one step back on the figure", "Décaler les points d'un cran en avant sur la figure": "Shift points one step forward on the figure", "Déplacer vers un autre niveau (Master, Plan, Point, USTp) — ou glisser la carte sur un onglet de niveau": "Move to another level (Master, Plane, Point, USTp) — or drag the card onto a level tab", "Dézoomer": "Zoom out", "Dézoomer (molette)": "Zoom out (wheel)", "Effacer l'image": "Clear the frame", "Enregistrer / ouvrir un projet (Cmd+S, Cmd+O)": "Save / open a project (Cmd+S, Cmd+O)", "Envoyer le(s) point(s) sélectionné(s) vers des coordonnées (X, Y), en un temps donné (Durée, section Mouvement). Glisser un point vide le déplace ; Alt + glisser déplace un point occupé.": "Send the selected point(s) to coordinates (X, Y), in a given time (Duration, Movement section). Dragging an empty point moves it; Alt + drag moves an occupied point.", "Escamoter (Échap)": "Tuck away (Esc)", "Espace": "Space", "Exporter ce signe en vidéo ProRes (ou en images PNG)": "Export this sign as ProRes video (or PNG images)", "Fenêtre flottante (déplaçable, redimensionnable)": "Floating window (movable, resizable)", "Fermer l'éditeur (sans appliquer)": "Close the editor (without applying)", "Figure tracée fermée (la fin rejoint le début)": "Closed drawn figure (the end joins the start)", "Frise : clic = aller à l'image · double-clic = poser / retirer une clé extrême (Maj : contact) · glisser une extrême = déplacer ses clés · Alt-clic sur une clé = indépendante (jaune)": "Strip: click = go to frame · double-click = set / remove an extreme key (Shift: contact) · drag an extreme = move its keys · Alt-click a key = independent (yellow)", "Glisser pour détacher et placer la fenêtre": "Drag to detach and place the window", "Glisser pour régler la hauteur (double-clic : taille d'origine)": "Drag to set the height (double-click: original size)", "Glisser pour régler la largeur (double-clic : taille d'origine)": "Drag to set the width (double-click: original size)", "Glisser pour régler la largeur de l'éditeur (double-clic : taille d'origine)": "Drag to set the editor width (double-click: original size)", "Glisser pour régler la largeur des réglages (double-clic : taille d'origine)": "Drag to set the settings width (double-click: original size)", "Glisser pour tourner (Maj : pas de 15°, double-clic : 0°)": "Drag to rotate (Shift: 15° steps, double-click: 0°)", "Gomme (efface les traits touchés)": "Eraser (erases touched strokes)", "Grille en mesures / temps (tempo du player)": "Grid in bars / beats (player tempo)", "Hauteur du cadre (px)": "Frame height (px)", "Image de référence pour l'onion skin": "Reference frame for onion skin", "Importer une ou plusieurs vidéos / GIF / séquences d'images (chaque vidéo et chaque séquence devient un USTi). On peut aussi glisser des fichiers sur le catalogue.": "Import one or more videos / GIFs / image sequences (each video and each sequence becomes a USTi). You can also drop files on the catalogue.", "Indépendante": "Independent", "Interpolation des courbes des clés sélectionnées (ou de la courbe active)": "Curve interpolation of the selected keys (or of the active curve)", "Inverser l'ordre des points sur la figure": "Reverse the order of points on the figure", "Largeur du cadre (px)": "Frame width (px)", "Le board se consacre à l'écosystème : points vides masqués, points d'ancrage ajoutés au besoin": "The board is devoted to the ecosystem: empty points hidden, anchor points added as needed", "Le cadre du signe prend la taille du plateau": "The sign frame takes the stage size", "Le cadre est mis à l'échelle pour que toute l'animation (tout le cycle, telle qu'éditée) tienne juste dans le plateau": "The frame is scaled so the whole animation (the whole cycle, as edited) just fits the stage", "Le plan actif": "The active plane", "Le prochain clic sur le board est la cible du / des point(s) sélectionné(s), en Durée temps": "The next click on the board is the target of the selected point(s), in Duration beats", "Le récit de ce signe : le relire, le changer": "This sign's story: reread it, change it", "Le signe : ses FX le suivent partout où il est posé": "The sign: its FX follow it wherever it is placed", "Le(s) point(s) sélectionné(s)": "The selected point(s)", "Lecture / pause de la simulation": "Play / pause the simulation", "Les clés déplacées tombent sur les images (ou les temps, grille BPM)": "Moved keys snap to frames (or beats, BPM grid)", "Les points réglés à part reprennent les sorties du plan": "Points set separately take back the plane's outputs", "Lissage du tracé à main levée": "Freehand drawing smoothing", "Liste (un seul apercu)": "List (single preview)", "Main = la fenêtre de sortie principale. Créez d'autres sorties, puis routez-y des points (clic droit sur un point) ou des plans.": "Main = the main output window. Create other outputs, then route points (right-click a point) or planes to them.", "Mode Auto : glisser un signe sur le board hors d'un point existant crée un nouveau point à cet endroit": "Auto mode: dropping a sign on the board outside an existing point creates a new point there", "Mode de fusion du plan avec les plans du dessous": "Blend mode of the plane with the planes below", "Mode de fusion du signe avec ce qui est dessous (Addition, Écran, Multiplier, Différence…)": "Blend mode of the sign with what is below (Add, Screen, Multiply, Difference…)", "Monter le plan actif": "Move the active plane up", "Montrer la forme de la figure sur le board (métadonnée, jamais dans la sortie)": "Show the figure's shape on the board (metadata, never in the output)", "Montrer la trame de la grille sur le board (disposition Grille ; métadonnée, jamais dans la sortie)": "Show the grid lines on the board (Grid layout; metadata, never in the output)", "Montrer sur les cadres des points leur règle de remplacement (↻ ♩ ‖)": "Show each point's replacement rule on its frame (↻ ♩ ‖)", "Mémoriser la disposition dans le premier preset libre": "Store the layout in the first free preset", "Nombre de points": "Number of points", "Nouveau plan au-dessus (mêmes points, sans signe)": "New plane above (same points, no sign)", "Nouveau tableau (copie du courant)": "New scene (copy of the current one)", "Nouveau tableau (copie du tableau courant) · clic droit : tableau vide": "New scene (copy of the current scene) · right-click: empty scene", "Nouvelle espèce : un signe neuf du générateur USTp, ouvert dans l'éditeur": "New species: a fresh sign from the USTp generator, opened in the editor", "Opérateur (LFO, ADSR…) de la banque du projet qui fait varier ce réglage": "Operator (LFO, ADSR…) from the project bank that modulates this setting", "Opérateurs : LFO, ADSR, rampe, bruit, pas — à brancher sur n'importe quel réglage": "Operators: LFO, ADSR, ramp, noise, step — to plug into any setting", "Opérateurs : LFO, ADSR, rampe, bruit, pas — à glisser sur n'importe quel réglage d'un USTp": "Operators: LFO, ADSR, ramp, noise, step — to drag onto any USTp setting", "Opérateurs : la banque (LFO, ADSR…)": "Operators: the bank (LFO, ADSR…)", "Ordre des points sur la figure : inverser, ou décaler d'un cran (les points changent de place)": "Order of points on the figure: reverse, or shift one step (points change place)", "Passage d'un tableau à l'autre": "Transition between scenes", "Pipette : prendre une couleur n'importe où à l'écran": "Eyedropper: pick a colour anywhere on screen", "Pipette : prélever une couleur à l'écran": "Eyedropper: sample a colour on screen", "Plan USTc : l'écosystème": "USTc plane: the ecosystem", "Plan USTc : l'écosystème comme un plan (un par tableau)": "USTc plane: the ecosystem as a plane (one per scene)", "Plans du tableau, du haut vers le bas. Clic : éditer ce plan · ◉ : afficher / masquer · double-clic : renommer": "Planes of the scene, top to bottom. Click: edit this plane · ◉: show / hide · double-click: rename", "Points d'ancrage, point sélectionné, plans, master FX": "Anchor points, selected point, planes, master FX", "Quand l'ordre change, les points se déplacent en suivant la forme (sinon en ligne droite, à la vitesse « Vit. »)": "When the order changes, points move along the shape (otherwise in a straight line, at “Speed”)", "Quand la sortie est en plein écran, les aperçus des signes sur le board se rafraîchissent 12 fois par seconde : la machine se consacre à la sortie": "When the output is full screen, sign previews on the board refresh 12 times per second: the machine focuses on the output", "Relevés : signes de SETPA/422 reproduits image par image": "Records: SETPA/422 signs reproduced frame by frame", "Remplir la population jusqu'à la cible": "Fill the population up to the target", "Rendre flottante": "Make floating", "Retirer de cette chaîne (reste dans la banque)": "Remove from this chain (stays in the bank)", "Retirer tous les individus": "Remove all individuals", "Retirer tous les signes du board (les points restent) — Annuler le défait": "Remove all signs from the board (points stay) — Undo reverts it", "Retracer / éditer la figure dessinée": "Redraw / edit the drawn figure", "Rien à annuler": "Nothing to undo", "Rien à rétablir": "Nothing to redo", "Rotation continue de la figure, en tours par mesure (synchro BPM)": "Continuous rotation of the figure, in turns per bar (BPM sync)", "Règles de toute la population": "Rules for the whole population", "Réglages communs à tout le signe": "Settings shared by the whole sign", "Répartir uniformément entre les deux extrêmes (3 points minimum)": "Distribute evenly between the two ends (3 points minimum)", "Signature rythmique": "Time signature", "Signes comportementaux en temps réel": "Real-time behavioural signs", "Supprimer": "Delete", "Supprimer cette sortie": "Delete this output", "Supprimer l'espèce": "Delete the species", "Supprimer le plan actif": "Delete the active plane", "Supprimer les clés sélectionnées (Suppr)": "Delete selected keys (Del)", "Séquence : enchaîne les tableaux, chacun pendant sa durée en mesures": "Sequence: chains the scenes, each for its duration in bars", "Séquence en boucle": "Looping sequence", "Taille des apercus": "Preview size", "Taille du signe : son cadre en px de sortie à 100 % (toutes ses copies sur le plateau suivent, chacune garde sa taille %)": "Sign size: its frame in output px at 100 % (all its copies on the stage follow, each keeps its own size %)", "Taille du texte de l'interface": "Interface text size", "Timeline : les tableaux en séquence et leurs plans": "Timeline: scenes in sequence and their planes", "Tout le cycle (F)": "Whole cycle (F)", "Tout lire : animer tous les aperçus (sinon image fixe, lecture au survol)": "Play all: animate all previews (otherwise still frame, play on hover)", "Tout retirer et revenir à 9 points en grille — Annuler le défait": "Remove everything and go back to 9 points in a grid — Undo reverts it", "Toute la sortie": "The whole output", "Un nouveau signe : une histoire à choix, et des curseurs d'axes": "A new sign: a choose-your-story, and axis sliders", "Un point de moins": "One point less", "Un point de plus": "One point more", "Vignettes": "Thumbnails", "Vitesse à laquelle les points glissent vers une nouvelle disposition (0 = saut immédiat)": "Speed at which points glide to a new layout (0 = instant jump)", "Zoomer": "Zoom in", "Zoomer (molette)": "Zoom in (wheel)", "filtrer (ex. diam, 2, lfo …)": "filter (e.g. diam, 2, lfo …)", "Éditer le signe et le comportement": "Edit the sign and the behaviour", "Éditeur USTp": "USTp editor", "Épingler l'image portant ce numéro (ou cliquer ◎ sur une vignette)": "Pin the frame with this number (or click ◎ on a thumbnail)", "Étirer la figure au format de la sortie (sinon proportions gardées)": "Stretch the figure to the output format (otherwise proportions kept)", "USTi : pas d'éditeur (clic droit > Transformer en USTa)": "USTi: no editor (right-click > Convert to USTa)", "USTp d'ancienne génération : traduit en signe (équivalent approché). « Appliquer » remplace l'ancien, « Annuler » le garde.": "Old-generation USTp: translated into a sign (approximate equivalent). “Apply” replaces the old one, “Cancel” keeps it.", "Éditeur USTp indisponible : le signe n'est pas modifiable.": "USTp editor unavailable: the sign cannot be edited.", "A se pose sur un point libre du plateau": "A lands on a free point of the stage", "Aucun point libre pour la copie": "No free point for the copy", "Aucun point libre": "No free point", "B se pose sur un point du plateau": "B lands on a point of the stage", "Cadre ajusté : toute l'animation tient dans le plateau à 100 %": "Frame adjusted: the whole animation fits the stage at 100 %", "Ce point est déjà occupé": "This point is already occupied", "Cette couleur est déjà dans la palette": "This colour is already in the palette", "Choisissez un point libre ou occupé par un USTp / USTa / USTi.": "Choose a free point or one occupied by a USTp / USTa / USTi.", "Cliquez la cible sur le board (Échap : annuler)": "Click the target on the board (Esc: cancel)", "Collé": "Pasted", "Coordonnées non reconnues": "Coordinates not recognised", "Couleur ajoutée à votre palette": "Colour added to your palette", "Coupé": "Cut", "Dupliqué": "Duplicated", "Dupliqué (points libres insuffisants)": "Duplicated (not enough free points)", "Export annulé": "Export cancelled", "Fenêtre bloquée par le navigateur": "Window blocked by the browser", "Il faut garder au moins un point": "At least one point must remain", "Il faut garder au moins une espèce.": "At least one species must remain.", "Il faut garder au moins une image": "At least one frame must remain", "Il reste un seul plan": "Only one plane left", "Il reste un seul tableau": "Only one scene left", "Le plan USTc existe déjà": "The USTc plane already exists", "Les relevés SETPA sont des presets : ajoutez-en une copie à l'écosystème.": "SETPA records are presets: add a copy of one to the ecosystem.", "Palette non enregistrée (stockage du navigateur plein)": "Palette not saved (browser storage full)", "Pipette : cliquez sur le board (Échap : annuler)": "Eyedropper: click on the board (Esc: cancel)", "Pipette annulée (cliquez sur le board)": "Eyedropper cancelled (click on the board)", "Pipette annulée": "Eyedropper cancelled", "Plus de point libre : retirez un item ou un individu.": "No free point left: remove an item or an individual.", "Points répartis": "Points distributed", "Presse-papiers vide": "Clipboard empty", "Projet enregistré": "Project saved", "Projet trop lourd pour la sauvegarde automatique : pensez à l'enregistrer (Cmd+S)": "Project too heavy for autosave: remember to save it (Cmd+S)", "Règle appliquée à tous les points": "Rule applied to all points", "Sauvegarde automatique impossible : pensez à enregistrer le projet (Cmd+S)": "Autosave impossible: remember to save the project (Cmd+S)", "Sélectionnez d'abord le(s) point(s) qui doivent recevoir l'effet": "First select the point(s) that should receive the effect", "Sélectionnez d'abord un point du board.": "First select a point on the board.", "Sélectionnez un ou plusieurs points": "Select one or more points", "Sélectionnez un point occupé ou un signe du catalogue": "Select an occupied point or a catalogue sign", "Sélectionnez un point occupé": "Select an occupied point", "Sélectionnez une vignette": "Select a thumbnail", "Tous les points suivent déjà le plan": "All points already follow the plane", "Transformation : glisser = déplacer · coins = taille · rond = rotation · Échap = quitter": "Transform: drag = move · corners = size · circle = rotation · Esc = exit", "Un plan va au moins vers une sortie": "A plane goes to at least one output", "Un signe va au moins vers une sortie": "A sign goes to at least one output", "Éléments introuvables": "Items not found", "Auto désactivé": "Auto off", "Auto : glisser un signe hors d'un point crée un point": "Auto: dropping a sign outside a point creates a point", "Trajet : les formes gardent leur taille, le chemin s'allonge": "Path: shapes keep their size, the path gets longer", "Trajet : tout le signe se met à l'échelle de l'axe": "Path: the whole sign scales to the axis", "Alignés horizontalement": "Aligned horizontally", "Alignés verticalement": "Aligned vertically", "Board réinitialisé": "Board reset", "Board vidé": "Board emptied", "Retiré du board": "Removed from the board", "Fermer l'éditeur sans appliquer les modifications ?": "Close the editor without applying the changes?", "Un éditeur USTa est déjà ouvert : ses modifications non appliquées seront perdues. Continuer ?": "A USTa editor is already open: its unapplied changes will be lost. Continue?", "Un éditeur USTp est déjà ouvert : ses modifications non appliquées seront perdues. Continuer ?": "A USTp editor is already open: its unapplied changes will be lost. Continue?", "Durée dans la séquence (mesures)": "Duration in the sequence (bars)", "Nom de la sortie": "Output name", "Nom du plan": "Plane name", "Nom du tableau": "Scene name", "Continuer": "Continue", "Oui": "Yes", "Non": "No", "Langue de l'interface": "Interface language", "Adhérence": "Adhesion", "Afficher / masquer la vue (plan de travail)": "Show / hide the view (workspace)", "Ajouter un pic (valeur par défaut, place dans le plus grand intervalle)": "Add a peak (default value, placed in the largest gap)", "Aligner le temps des points sur la grille": "Snap point times to the grid", "Aller à ce tableau (immédiat)": "Go to this scene (immediate)", "Ancrer dans l'éditeur": "Dock in the editor", "Ancrer à droite": "Dock right", "Ancrer à gauche": "Dock left", "Annuler le remplacement prévu": "Cancel the scheduled replacement", "Aucun fichier vidéo ou image reconnu.": "No video or image file recognised.", "Bord enroulé": "Wrapped edge", "Bézier auto": "Auto Bézier", "Centre au milieu du board": "Centre in the middle of the board", "Chaque point (haut ou bas) est editable : valeur, position, tangentes in/out.": "Each point (top or bottom) is editable: value, position, in/out tangents.", "Chasse prédateur-proie": "Predator-prey hunt", "Cliquer, puis cliquer sur la courbe pour y placer un point": "Click, then click the curve to place a point there", "Composition (plan / master)": "Compositing (plane / master)", "Copie du tableau courant": "Copy of the current scene", "Côtés": "Sides", "Delai (à venir)": "Delay (coming soon)", "Delier la tangente du point actif": "Unlink the active point's tangent", "Durée de vie s": "Lifespan s", "Durée du cycle (boucle)": "Cycle duration (loop)", "Défense": "Defence", "Démarrage de l'encodeur…": "Starting the encoder…", "Déplacement linéaire": "Linear movement", "Déplacer": "Move", "Déplacer vers": "Move to", "Déplacer vers le bas": "Move down", "Déplacer vers le haut": "Move up", "Déplacer à droite": "Move right", "Déplacer à gauche": "Move left", "Dérive du centre": "Centre drift", "Développés": "Advanced", "Edit / Contrôles": "Edit / Controls", "Enregistrer le projet   (Cmd+S)": "Save project   (Cmd+S)", "Enregistré par le navigateur en temps réel : l'export dure autant que l'animation. Fonctionne sans connexion. Fond opaque.": "Recorded by the browser in real time: the export lasts as long as the animation. Works offline. Opaque background.", "Filé": "Streak", "Formation en chaîne": "Chain formation", "Forme de la figure visible sur le board": "Figure shape visible on the board", "Fréquence": "Frequency", "Glisser un rectangle sur le graphe pour zoomer dessus": "Drag a rectangle on the graph to zoom in", "Général": "General", "Généraux": "General", "H.264, lisible partout. La première fois, ffmpeg (environ 30 Mo) est chargé depuis internet. Fond opaque.": "H.264, plays everywhere. The first time, ffmpeg (about 30 MB) is loaded from the internet. Opaque background.", "Immobilité": "Stillness", "Interaction avec le milieu": "Interaction with the environment", "Intégrer dans le board (onglet)": "Embed in the board (tab)", "Le trait grossit là où la main s'arrête (l'encre s'accumule) : tenez la pointe en place.": "The stroke thickens where the hand stops (ink builds up): hold the tip in place.", "Lecture du fichier impossible.": "Unable to read the file.", "MPEG-4, compatibilité maximale. La première fois, ffmpeg est chargé depuis internet. Fond opaque.": "MPEG-4, maximum compatibility. The first time, ffmpeg is loaded from the internet. Opaque background.", "Mimétisme": "Mimicry", "Nage synchronisée": "Synchronised swimming", "Nouveau tableau vide (même disposition)": "New empty scene (same layout)", "Ouvrir un projet…   (Cmd+O)": "Open a project…   (Cmd+O)", "Perméabilité": "Permeability", "Pipette : prendre une couleur sur le board": "Eyedropper: pick a colour on the board", "Point sur courbe": "Point on curve", "Population — règles générales": "Population — general rules", "Prend le point du board sélectionné comme centre": "Takes the selected board point as centre", "ProRes 4444 avec transparence": "ProRes 4444 with transparency", "Précomposition : le cadre dans lequel l'USTp est composé, en px de sortie à 100 %": "Precomp: the frame in which the USTp is composed, in output px at 100 %", "Préparation…": "Preparing…", "Périodes": "Periods", "Queue de comète": "Comet tail", "Rayon du territoire": "Territory radius", "Remplacement à la fin du cycle": "Replacement at the end of the cycle", "Reprendre répertoire et matière de l'espèce": "Take back the species' repertoire and matter", "Retirer la référence": "Remove the reference", "Retracer la figure": "Redraw the figure", "Réactivité (à venir)": "Reactivity (coming soon)", "Réinitialiser la vue": "Reset the view", "Réinitialiser le board : tout retirer et revenir à 9 points en grille ?": "Reset the board: remove everything and go back to 9 points in a grid?", "Sauvegarde auto : toutes les 15 s": "Autosave: every 15 s", "Session précédente retrouvée": "Previous session restored", "Signature rythmique (reglable dans la barre principale)": "Time signature (set in the main bar)", "Sociabilité": "Sociability", "Sous-divisions de la grille": "Grid subdivisions", "Stratégies défensives": "Defensive strategies", "Supprimer le point actif": "Delete the active point", "UST Player : filtres SVG non appliqués aux canvas par ce navigateur — calcul logiciel": "UST Player: SVG filters not applied to canvases by this browser — software rendering", "USTa — Réglages": "USTa — Settings", "USTi importé": "USTi imported", "USTp — Clés / courbes": "USTp — Keys / curves", "Vider les points": "Empty the points", "Vol groupé (flocking)": "Flocking", "Vue et réglages détachés ou masqués : boutons « Vue » et « Réglages » de la barre.": "View and settings detached or hidden: “View” and “Settings” buttons in the bar.", "Vue et éditeur détachés ou masqués : boutons « Vue » et « Éditeur » de la barre.": "View and editor detached or hidden: “View” and “Editor” buttons in the bar.", "ZIP des images…": "ZIP of the frames…", "Zoom arrière": "Zoom out", "aucun USTp ouvert dans l'éditeur": "no USTp open in the editor", "ce fichier n'est pas un projet UST Player": "this file is not a UST Player project", "ce navigateur ne sait pas enregistrer un canevas": "this browser cannot record a canvas", "iPad détecté": "iPad detected", "Écran tactile détecté": "Touchscreen detected", "Passer à l'affichage tablette ?": "Switch to the tablet display?", "barre d'outils tactile sur le board (dupliquer, copier, coller, retirer, annuler)": "touch toolbar on the board (duplicate, copy, paste, remove, undo)", "boutons et textes agrandis, actions des vignettes toujours visibles": "larger buttons and text, thumbnail actions always visible", "en portrait : catalogue et sortie en tiroirs par-dessus le board": "in portrait: catalogue and output as drawers over the board", "Éditer les nœuds de la figure": "Edit the figure's nodes", "Élasticité": "Elasticity", "à l'échelle": "to scale", "à la fin du cycle": "at the end of the cycle", "écosystème": "ecosystem", "éditeur chargé, signes non ajoutés": "editor loaded, signs not added", "Déplacer avant": "Move before", "Déplacer après": "Move after", "Éditer les nœuds": "Edit the nodes", "position figée": "fixed position", "préréglages": "presets", "annulé": "cancelled", "Enregistrer": "Save", "Nouveau": "New", "Renommer": "Rename", "Renommer…": "Rename…", "Supprimer…": "Delete…", "Fermée": "Closed", "Ouverte": "Open", "Aucun": "None", "Aucune": "None", "Tous": "All", "Toutes": "All", "Taille %": "Size %", "Remplace immédiatement": "Replace immediately", "Utilitaires": "Utilities", "Sorties du point": "Point outputs", "Sorties du plan": "Plane outputs", "Vider ce point": "Empty this point", "Chaine": "Chain", "Durée (temps)": "Duration (beats)", "Editer (dessin)": "Edit (drawing)", "Flottement": "Floating", "Liaison": "Link", "Ondulation": "Undulation", "Transformer en USTa": "Convert to USTa", "Tremblement": "Trembling", "Battement": "Flapping", "vide": "empty", "clic": "click", "éditer ce plan": "edit this plane", "FX du point": "Point FX", "FX du signe (partout)": "Sign FX (everywhere)", "Annulé": "Undone", "Rétabli": "Redone", "Copié": "Copied", "Enregistré": "Saved", "Export terminé": "Export finished", "sélection": "selection", "la transmission n'est pas encore disponible": "transmission is not available yet", "Durée dans la séquence": "Duration in the sequence", "Placer ici": "Place here", "Valeur": "Value", "Ajouter": "Add", "Éditeur USTa": "USTa editor", "Fenêtre de sortie": "Output window", "Plein écran": "Full screen", "Lecture": "Play", "Boucle": "Loop", "Gamma V": "Gamma G", "Garder": "Keep", "Les clairs": "The lights", "Les sombres": "The darks", "Duplication chromatique": "Chromatic split", "Écart px": "Offset px", "Vibration px": "Jitter px", "Animé": "Animated", "Zoom %/image": "Zoom %/frame", "Rotation °/image": "Rotation °/frame", "Décalage X": "Offset X", "Décalage Y": "Offset Y", "Teinte °/image": "Hue °/frame", "Écho / delay": "Echo / delay", "Retard (temps)": "Delay (beats)", "Opacité des échos %": "Echo opacity %", "Décalage X / copie": "Offset X / copy", "Décalage Y / copie": "Offset Y / copy", "Échelle % / copie": "Scale % / copy", "Teinte ° / copie": "Hue ° / copy", "Mosaïque": "Mosaic", "Taille px": "Size px", "Miroir / kaléido": "Mirror / kaleido", "Gauche → droite": "Left → right", "Droite → gauche": "Right → left", "Haut → bas": "Top → bottom", "Bas → haut": "Bottom → top", "Kaléido 4": "Kaleido 4", "Stroboscope": "Strobe", "Cadence (temps)": "Rate (beats)", "Allumé %": "On %", "Coupure": "Cut", "Flash + fondu": "Flash + fade", "Profondeur de la modulation": "Modulation depth", "Composition : agit sur un plan ou le master, visible dans les sorties (fenêtre de sortie, snapshot), pas sur le board.": "Compositing: acts on a plane or the master, visible in the outputs (output window, snapshot) and on the board with “FX board”.", "Ce navigateur ne sait pas filtrer les canvas : visible sur le board seulement.": "This browser cannot filter canvases: visible on the board only.", "Banque — glisser dans la chaîne :": "Bank — drag into the chain:", "→ plan": "→ plane", "Envoyer ▶": "Send ▶", "PREVIEW : la sortie garde le programme, le board est libre": "PREVIEW: the output keeps the programme, the board is free", "Sortie = board": "Output = board", "PREVIEW — la sortie montre le programme · « Envoyer ▶ » pour jouer le board": "PREVIEW — the output shows the programme · “Send ▶” to play the board", "Montrer sur le board l'image composée (FX de composition des plans et du master : écho, rémanence, miroir…), pour vérifier": "Show the composed image on the board (compositing FX of the planes and the master: echo, trails, mirror…), to check", "PREVIEW : la sortie garde le programme (la scène telle qu'au passage en preview), le board est libre pour préparer un tableau ou une séquence": "PREVIEW: the output keeps the programme (the scene as it was when preview started), the board is free to prepare a scene or a sequence", "Fondu vers la sortie, en temps (0 = coupure)": "Fade to the output, in beats (0 = cut)", "Envoyer le board à la sortie (fondu) et quitter la preview": "Send the board to the output (fade) and leave preview", "Enregistrement (bounce)": "Recording (bounce)", "Qualité": "Quality", "Haute": "High", "Choisir le dossier…": "Choose the folder…", "dans le dossier d'export": "in the export folder", "H.264 (MP4) — temps réel": "H.264 (MP4) — real time", "VP9 (WebM) — temps réel": "VP9 (WebM) — real time", "Suite JPEG": "JPEG sequence", "Suite PNG (alpha possible)": "PNG sequence (alpha possible)", "ProRes 422 HQ (via images)": "ProRes 422 HQ (via frames)", "ProRes 4444 + alpha (via images)": "ProRes 4444 + alpha (via frames)", "Fond transparent (sinon noir)": "Transparent background (otherwise black)", "Dossier où sont écrites les prises": "Folder where takes are written", "Dossier des images des prises ProRes (sinon dans le dossier d'export)": "Folder for the frames of ProRes takes (otherwise in the export folder)", "Revenir au dossier d'export": "Back to the export folder", "Ce navigateur ne permet pas de choisir un dossier : la prise est gardée en mémoire puis téléchargée à la fin (prises courtes).": "This browser cannot choose a folder: the take is kept in memory and downloaded at the end (short takes).", "Convertir en ProRes ici": "Convert to ProRes here", "Convertir en ProRes ici (prise longue : risqué)": "Convert to ProRes here (long take: risky)", "Encode la dernière prise en ProRes dans le navigateur (prises courtes : tout passe par la mémoire). Sinon : faire_video.command dans le dossier de la prise.": "Encodes the last take to ProRes in the browser (short takes: everything goes through memory). Otherwise: faire_video.command in the take's folder.", "Temps réel : la sortie choisie est enregistrée telle qu'elle joue (preview comprise). Images écrites une par une ; si la machine sature, des images sont perdues (compteur).": "Real time: the chosen output is recorded as it plays (preview included). Frames written one by one; if the machine is overloaded, frames are dropped (counter).", "Temps réel : la sortie choisie est enregistrée telle qu'elle joue (preview comprise). Écrit sur le disque au fil de l'eau.": "Real time: the chosen output is recorded as it plays (preview included). Written to disk as it goes.", "Enregistrement en cours — clic : arrêter": "Recording — click: stop", "Enregistrement : choisissez d'abord le dossier d'export": "Recording: choose the export folder first", "Accès au dossier d'export refusé": "Access to the export folder denied", "Choix de dossier : Chrome / Edge seulement — ici la prise sera téléchargée à la fin": "Folder choice: Chrome / Edge only — here the take will be downloaded at the end", "Réglage pris en compte à la prochaine prise": "Setting applied from the next take", "Format indisponible dans ce navigateur": "Format unavailable in this browser", "Finalisation de la prise…": "Finalising the take…", "Temps réel : la sortie choisie est enregistrée telle qu'elle joue (preview comprise). Images écrites une par une ; si la machine sature, l'image précédente est répétée (compteur) pour garder la durée réelle.": "Real time: the chosen output is recorded as it plays (preview included). Frames written one by one; if the machine is overloaded, the previous frame is repeated (counter) to keep the real duration."};
+var I18N_D = {"(comme le plan)": "(same as plane)", "(nouveau signe glissé sur ce point)": "(new sign dropped on this point)", "Nouveau USTa": "New USTa", "Nouveau USTp": "New USTp", "Nouvelle espèce USTc": "New USTc species", "plan": "plane", "sortie": "output", "tableau": "scene", "Addition": "Add", "Adresse IP (à venir)": "IP address (coming soon)", "Ajouter un point": "Add a point", "Alignement": "Alignment", "Aller vers un clic…": "Go to a click…", "Aller à…": "Go to…", "Aller à… (coordonnées)": "Go to… (coordinates)", "Aléatoire": "Random", "Anneau": "Ring", "Anneaux": "Rings", "Annuler": "Cancel", "Annuler point": "Undo point", "Aplatissement": "Flattening", "Appliquer": "Apply", "Après": "After", "Aucune : cliquez ◎ sur une vignette.": "None: click ◎ on a thumbnail.", "Auto : glisser hors d'un point crée un point": "Auto: dropping outside a point creates a point", "Avant": "Before", "Bascule (tient, puis passe vite)": "Toggle (holds, then passes quickly)", "Blanc": "White", "Brosses": "Brushes", "Bézier à poignées": "Bézier with handles", "Carré": "Square", "Centre X": "Center X", "Centre Y": "Center Y", "Cercle": "Circle", "Chaîne": "Chain", "Chaîne vide — « + FX » pour ajouter un effet, ou en reprendre un de la banque.": "Empty chain — “+ FX” to add an effect, or reuse one from the bank.", "Cliquez pour poser les nœuds (clic-glisser = courbe)": "Click to place nodes (click-drag = curve)", "Clés": "Keys", "Clés / courbes": "Keys / curves", "Coller": "Paste", "Coller (points libres)": "Paste (free points)", "Coller ici": "Paste here", "Colorisation": "Colorize", "Comportement…": "Behaviour…", "Contraste": "Contrast", "Copier": "Copy", "Couleur": "Colour", "Couleurs": "Colours", "Couper": "Cut", "Courbe": "Curve", "Courbes": "Curves", "Couronne": "Crown", "Crayon": "Pencil", "Croix": "Cross", "Curseurs": "Sliders", "Dans x cycles": "In x cycles", "Dans x mesures": "In x bars", "Dans x mesures (BPM)": "In x bars (BPM)", "Dans x temps": "In x beats", "Dans x temps (BPM)": "In x beats (BPM)", "Densité": "Density", "Densité couleur +": "Colour density +", "Densité couleur −": "Colour density −", "Dents": "Teeth", "Diamètre": "Diameter", "Différence": "Difference", "Disposition": "Layout", "Données": "Data", "Douceur %": "Softness %", "Dupliquer": "Duplicate", "Dupliquer vers un point libre": "Duplicate to a free point", "Durée": "Duration", "Déformation": "Deform", "Effacer": "Erase", "Electron requis": "Electron required", "Enregistrer .json": "Save .json", "Entrée blanc": "Fade in from white", "Entrée noir": "Fade in from black", "Espace : lecture / pause · G : générer · V : varier · clic sur une proposition : l'adopter": "Space: play / pause · G: generate · V: vary · click a proposal: adopt it", "Exporter…": "Export…", "Fenêtre": "Window", "Fenêtre externe": "External window", "Fixe": "Still", "Flou": "Blur", "Fond": "Background", "Fond du board": "Board background", "Forme": "Shape", "Fusain": "Charcoal", "Fusion": "Blend", "Glisser une vignette sur le board pose un individu. Double-clic ou « e » : éditeur du signe + comportement de l'espèce. Double-clic sur un individu du board : son comportement propre.": "Drag a thumbnail onto the board to place an individual. Double-click or “e”: sign editor + species behaviour. Double-click an individual on the board: its own behaviour.", "Grille": "Grid", "Grille BPM": "BPM grid", "Générateur de signes": "Sign generator", "Générer": "Generate", "Images": "Frames", "Images clés": "Keyframes", "Images de référence (épinglées)": "Reference frames (pinned)", "Images/s": "Frames/s", "Immédiat": "Immediate", "Incrustation": "Overlay", "Infini ∞": "Infinite ∞", "Intensité": "Intensity", "Inverser (garder les sombres)": "Invert (keep the darks)", "Inversion": "Invert", "L'épaisseur varie selon": "Thickness varies with", "La pression du stylet épaissit le trait. À la souris la pression n'est pas mesurée : l'épaisseur reste fixe.": "Pen pressure thickens the stroke. With a mouse, pressure is not measured: thickness stays fixed.", "Ligne": "Line", "Linéaire": "Linear", "Lissage": "Smoothing", "Lisse (Bézier auto)": "Smooth (auto Bézier)", "Liste": "List", "Lum. / Contraste": "Bright. / Contrast", "Luminosité": "Brightness", "Lumière crue": "Harsh light", "Lumière tamisée": "Soft light", "Masquer (garde la place)": "Hide (keeps its place)", "Master (toute la sortie)": "Master (whole output)", "Matière": "Matter", "Mesure": "Bar", "Mode board USTc": "USTc board mode", "Mouvement": "Movement", "Multiplicité": "Multiplicity", "Multiplier": "Multiply", "Même règle pour tous les points": "Same rule for all points", "Nb de dents": "Number of teeth", "Niveaux": "Levels", "Noir": "Black", "Nouveau tableau (copie de celui-ci)": "New scene (copy of this one)", "Nouveau tableau vide": "New empty scene", "Nouveau…": "New…", "Nuée": "Swarm", "Nuée en mouvement (particules)": "Moving swarm (particles)", "Nœuds": "Nodes", "Obscurcir": "Darken", "Opacité": "Opacity", "Ordre": "Order", "Outils": "Tools", "Ouvrir": "Open", "Paliers": "Steps", "Panneau": "Panel", "Particules": "Particles", "Persistance %": "Persistence %", "Peupler": "Populate", "Pinceau": "Brush", "Plan": "Plane", "Plan USTc créé (écosystème)": "USTc plane created (ecosystem)", "Plan actif": "Active plane", "Plans": "Planes", "Plateau": "Stage", "Poignées : taille, rotation": "Handles: size, rotation", "Point sélectionné —": "Selected point —", "Point sélectionné": "Selected point", "Points d'ancrage": "Anchor points", "Polygone": "Polygon", "Poses (sans dépassement)": "Poses (no overshoot)", "Pression": "Pressure", "Projet": "Project", "Quantité": "Amount", "Quantité %": "Amount %", "Rayon px": "Radius px", "Relancer le cycle": "Restart the cycle", "Relevés…": "Records…", "Remplacement": "Replacement", "Remplacement (tous les points)": "Replacement (all points)", "Rendu plein écran sans UI · double-clic dans la fenêtre = plein écran": "Full-screen render without UI · double-click in the window = full screen", "Retirer": "Remove", "Retirer le point": "Remove the point", "Retirer un point": "Remove a point", "Routage : clic droit sur un point, colonne « Point sélectionné », ou un plan entier (colonne « Plans »). IP et tablette : à venir.": "Routing: right-click a point, “Selected point” column, or a whole plane (“Planes” column). IP and tablet: coming soon.", "Règles": "Rules", "Récentes": "Recent", "Récit…": "Story…", "Réf.": "Ref.", "Réglages": "Settings", "Réinitialiser": "Reset", "Réinitialiser le board (9 points en grille)…": "Reset the board (9 points in a grid)…", "Réinitialiser taille, rotation, opacité, couleur": "Reset size, rotation, opacity, colour", "Rémanence": "Trails", "Répartition": "Distribution", "Résolution output": "Output resolution", "Rétablir": "Redo", "Seuil": "Threshold", "Seuil %": "Threshold %", "Seul le plan actif s'édite ; les autres s'affichent dessus / dessous.": "Only the active plane is edited; the others show above / below.", "Signe": "Sign", "Snap grille": "Grid snap", "Sortie": "Output", "Sortie blanc": "Fade out to white", "Sortie noir": "Fade out to black", "Sorties": "Outputs", "Spirale": "Spiral", "Stylo": "Pen", "Suite d'images PNG réunies dans un fichier .zip (une image par fichier). La transparence est possible. Fonctionne sans connexion.": "PNG image sequence in a .zip file (one image per file). Transparency is possible. Works offline.", "Sélection": "Selection", "Sélectionner les points avec ce signe": "Select points with this sign", "Sélectionner les points occupés": "Select occupied points", "Tableaux": "Scenes", "Tablette (à venir)": "Tablet (coming soon)", "Tablette": "Tablet", "Taille": "Size", "Teinte": "Hue", "Teinte / Sat. / Lum.": "Hue / Sat. / Light.", "Teinte °": "Hue °", "Temps": "Beat", "Terminer": "Finish", "Tolérance %": "Tolerance %", "Tourne": "Turns", "Tout désélectionner": "Deselect all", "Tout sélectionner": "Select all", "Tracez la figure sur le board": "Draw the figure on the board", "Tracé libre": "Freehand", "Trait": "Stroke", "Trame de la grille visible sur le board": "Grid lines visible on the board", "Transformation": "Transform", "Transparence": "Transparency", "Tremblé": "Tremble", "Unique": "Single", "Vague": "Wave", "Varier": "Vary", "Vers un clic…": "To a click…", "Video (MP4, MOV, AVI, MKV, ProRes, DNxHD...) a son framerate/duree natifs, GIF anime, ou suite d'images (25 ips). Clic droit sur une tuile pour changer le FPS.": "Video (MP4, MOV, AVI, MKV, ProRes, DNxHD...) at its native frame rate/duration, animated GIF, or image sequence (25 fps). Right-click a tile to change the FPS.", "Vider": "Empty", "Vider le point": "Empty the point", "Vider tout le board…": "Empty the whole board…", "Vit.": "Speed", "Vitesse": "Speed", "Vue": "View", "Vue — dessin": "View — drawing", "Vue — signe": "View — sign", "board allégé pendant le plein écran": "lighter board during full screen", "dbl-clic": "dbl-click", "fermée": "closed", "glisser le long de la forme": "slide along the shape", "graine": "seed", "ips": "fps", "supprime l'ancrage": "removes the anchor", "tous les points (rien de sélectionné)": "all points (nothing selected)", "toutes les formes": "all shapes", "« Générer » propose ici huit signes tirés au sort.": "“Generate” offers eight randomly drawn signs here.", "À la fin du cycle": "At the end of the cycle", "Éclaircir": "Lighten", "Écran": "Screen", "Éditer le signe…": "Edit the sign…", "Éditeur": "Editor", "Éditeur (800 px)": "Editor (800 px)", "Édition": "Editing", "Épaisseur": "Thickness", "Épingler": "Pin", "État": "State", "Étiq.": "Labels", "Étoile": "Star", "étirer": "stretch", "à la mesure": "on the bar", "Retirer du board": "Remove from the board", "tous les points suivent le plan": "all points follow the plane", "inverser": "reverse", "Vidéos / images… (plusieurs possibles)": "Videos / images… (several allowed)", "Bézier — clic : nœud · clic-glisser : courbe · glisser un nœud / une poignée": "Bézier — click: node · click-drag: curve · drag a node / a handle", "Séq.": "Seq.", "au temps": "on the beat", "immédiat": "immediate", "Main levée": "Freehand", "Main levée — tracez sur le board": "Freehand — draw on the board", "Retracer": "Redraw", "Fermer": "Close", "Exporter": "Export", "mémoriser": "store", "Activer / bypass": "Enable / bypass", "Affichage tablette : boutons agrandis, gestes tactiles, barre d'outils sur le board, tiroirs en portrait": "Tablet display: larger buttons, touch gestures, toolbar on the board, drawers in portrait", "Afficher / masquer l'éditeur (réglages)": "Show / hide the editor (settings)", "Afficher / masquer la vue (dessin et ligne de temps)": "Show / hide the view (drawing and timeline)", "Afficher / masquer la vue (signe)": "Show / hide the view (sign)", "Afficher / masquer le plan": "Show / hide the plane", "Afficher / masquer les réglages (brosses, couleurs, onion skin)": "Show / hide settings (brushes, colours, onion skin)", "Afficher le comportement en cours près de chaque individu": "Show the current behaviour next to each individual", "Ajouter cette couleur à ma palette": "Add this colour to my palette", "Ajouter un effet à cette chaîne : un nouveau, ou une instance de la banque (un même réglage partout)": "Add an effect to this chain: a new one, or an instance from the bank (same setting everywhere)", "Ajouter une forme": "Add a shape", "Aligner les points sélectionnés sur une ligne horizontale (même Y)": "Align selected points on a horizontal line (same Y)", "Aligner les points sélectionnés sur une ligne verticale (même X)": "Align selected points on a vertical line (same X)", "Annuler / Rétablir": "Undo / Redo", "Annuler : USTa / USTi (Cmd+Z)": "Undo: USTa / USTi (Cmd+Z)", "Annuler : affectations (Cmd+Z)": "Undo: assignments (Cmd+Z)", "Annuler : affectations, tableaux, points (Cmd+Z)": "Undo: assignments, scenes, points (Cmd+Z)", "Annuler : tableaux (Cmd+Z)": "Undo: scenes (Cmd+Z)", "Annuler (Cmd+Z)": "Undo (Cmd+Z)", "Rétablir (Cmd+Maj+Z)": "Redo (Cmd+Shift+Z)", "Annuler l'export": "Cancel the export", "Annuler le dernier trait": "Undo the last stroke", "Appliquer et fermer": "Apply and close", "Brancher un opérateur (LFO, ADSR…) — ou glisser un opérateur sur cette ligne": "Plug in an operator (LFO, ADSR…) — or drag an operator onto this row", "Cadence des aperçus quand « Tout lire » est enclenché (images par seconde)": "Preview rate when “Play all” is on (frames per second)", "Ce qui se passe quand on glisse un nouvel élément du catalogue sur un point déjà occupé": "What happens when a new catalogue item is dropped on an occupied point", "Ce qui se passe quand on glisse un nouvel élément sur un point déjà occupé": "What happens when a new item is dropped on an occupied point", "Clic : aller · glisser : déplacer · bord droit : durée · double-clic : renommer · clic droit : options": "Click: go · drag: move · right edge: duration · double-click: rename · right-click: options", "Clic : aller à ce tableau · double-clic : renommer · clic droit / appui long : options": "Click: go to this scene · double-click: rename · right-click / long press: options", "Clic : réglages · glisser : changer l'ordre · double-clic : bypass": "Click: settings · drag: reorder · double-click: bypass", "Clé à la tête de lecture, sur la courbe active": "Key at the playhead, on the active curve", "Coller après la sélection (Cmd+V)": "Paste after the selection (Cmd+V)", "Comportement de l'espèce / de l'individu sélectionné": "Behaviour of the selected species / individual", "Copie indépendante ici": "Independent copy here", "Copier les images sélectionnées (Cmd+C)": "Copy selected frames (Cmd+C)", "Couleur du trait": "Stroke colour", "Couper (Cmd+X)": "Cut (Cmd+X)", "Descendre le plan actif": "Move the active plane down", "Dessiner": "Draw", "Disposer les points sur une figure, ou tracer la figure (main levée, Bézier)": "Lay out points on a figure, or draw the figure (freehand, Bézier)", "Double-clic : renommer": "Double-click: rename", "Dupliquer (Cmd+D)": "Duplicate (Cmd+D)", "Dupliquer l'espèce sélectionnée (Cmd+D)": "Duplicate the selected species (Cmd+D)", "Dupliquer le plan actif": "Duplicate the active plane", "Durée des transitions en temps (synchro BPM) : « Aller à », « Vers un clic », glissement le long de la forme. 0 = immédiat": "Transition duration in beats (BPM sync): “Go to”, “To a click”, sliding along the shape. 0 = immediate", "Décaler les points d'un cran en arrière sur la figure": "Shift points one step back on the figure", "Décaler les points d'un cran en avant sur la figure": "Shift points one step forward on the figure", "Déplacer vers un autre niveau (Master, Plan, Point, USTp) — ou glisser la carte sur un onglet de niveau": "Move to another level (Master, Plane, Point, USTp) — or drag the card onto a level tab", "Dézoomer": "Zoom out", "Dézoomer (molette)": "Zoom out (wheel)", "Effacer l'image": "Clear the frame", "Enregistrer / ouvrir un projet (Cmd+S, Cmd+O)": "Save / open a project (Cmd+S, Cmd+O)", "Envoyer le(s) point(s) sélectionné(s) vers des coordonnées (X, Y), en un temps donné (Durée, section Mouvement). Glisser un point vide le déplace ; Alt + glisser déplace un point occupé.": "Send the selected point(s) to coordinates (X, Y), in a given time (Duration, Movement section). Dragging an empty point moves it; Alt + drag moves an occupied point.", "Escamoter (Échap)": "Tuck away (Esc)", "Espace": "Space", "Exporter ce signe en vidéo ProRes (ou en images PNG)": "Export this sign as ProRes video (or PNG images)", "Fenêtre flottante (déplaçable, redimensionnable)": "Floating window (movable, resizable)", "Fermer l'éditeur (sans appliquer)": "Close the editor (without applying)", "Figure tracée fermée (la fin rejoint le début)": "Closed drawn figure (the end joins the start)", "Frise : clic = aller à l'image · double-clic = poser / retirer une clé extrême (Maj : contact) · glisser une extrême = déplacer ses clés · Alt-clic sur une clé = indépendante (jaune)": "Strip: click = go to frame · double-click = set / remove an extreme key (Shift: contact) · drag an extreme = move its keys · Alt-click a key = independent (yellow)", "Glisser pour détacher et placer la fenêtre": "Drag to detach and place the window", "Glisser pour régler la hauteur (double-clic : taille d'origine)": "Drag to set the height (double-click: original size)", "Glisser pour régler la largeur (double-clic : taille d'origine)": "Drag to set the width (double-click: original size)", "Glisser pour régler la largeur de l'éditeur (double-clic : taille d'origine)": "Drag to set the editor width (double-click: original size)", "Glisser pour régler la largeur des réglages (double-clic : taille d'origine)": "Drag to set the settings width (double-click: original size)", "Glisser pour tourner (Maj : pas de 15°, double-clic : 0°)": "Drag to rotate (Shift: 15° steps, double-click: 0°)", "Gomme (efface les traits touchés)": "Eraser (erases touched strokes)", "Grille en mesures / temps (tempo du player)": "Grid in bars / beats (player tempo)", "Hauteur du cadre (px)": "Frame height (px)", "Image de référence pour l'onion skin": "Reference frame for onion skin", "Importer une ou plusieurs vidéos / GIF / séquences d'images (chaque vidéo et chaque séquence devient un USTi). On peut aussi glisser des fichiers sur le catalogue.": "Import one or more videos / GIFs / image sequences (each video and each sequence becomes a USTi). You can also drop files on the catalogue.", "Indépendante": "Independent", "Interpolation des courbes des clés sélectionnées (ou de la courbe active)": "Curve interpolation of the selected keys (or of the active curve)", "Inverser l'ordre des points sur la figure": "Reverse the order of points on the figure", "Largeur du cadre (px)": "Frame width (px)", "Le board se consacre à l'écosystème : points vides masqués, points d'ancrage ajoutés au besoin": "The board is devoted to the ecosystem: empty points hidden, anchor points added as needed", "Le cadre du signe prend la taille du plateau": "The sign frame takes the stage size", "Le cadre est mis à l'échelle pour que toute l'animation (tout le cycle, telle qu'éditée) tienne juste dans le plateau": "The frame is scaled so the whole animation (the whole cycle, as edited) just fits the stage", "Le plan actif": "The active plane", "Le prochain clic sur le board est la cible du / des point(s) sélectionné(s), en Durée temps": "The next click on the board is the target of the selected point(s), in Duration beats", "Le récit de ce signe : le relire, le changer": "This sign's story: reread it, change it", "Le signe : ses FX le suivent partout où il est posé": "The sign: its FX follow it wherever it is placed", "Le(s) point(s) sélectionné(s)": "The selected point(s)", "Lecture / pause de la simulation": "Play / pause the simulation", "Les clés déplacées tombent sur les images (ou les temps, grille BPM)": "Moved keys snap to frames (or beats, BPM grid)", "Les points réglés à part reprennent les sorties du plan": "Points set separately take back the plane's outputs", "Lissage du tracé à main levée": "Freehand drawing smoothing", "Liste (un seul apercu)": "List (single preview)", "Main = la fenêtre de sortie principale. Créez d'autres sorties, puis routez-y des points (clic droit sur un point) ou des plans.": "Main = the main output window. Create other outputs, then route points (right-click a point) or planes to them.", "Mode Auto : glisser un signe sur le board hors d'un point existant crée un nouveau point à cet endroit": "Auto mode: dropping a sign on the board outside an existing point creates a new point there", "Mode de fusion du plan avec les plans du dessous": "Blend mode of the plane with the planes below", "Mode de fusion du signe avec ce qui est dessous (Addition, Écran, Multiplier, Différence…)": "Blend mode of the sign with what is below (Add, Screen, Multiply, Difference…)", "Monter le plan actif": "Move the active plane up", "Montrer la forme de la figure sur le board (métadonnée, jamais dans la sortie)": "Show the figure's shape on the board (metadata, never in the output)", "Montrer la trame de la grille sur le board (disposition Grille ; métadonnée, jamais dans la sortie)": "Show the grid lines on the board (Grid layout; metadata, never in the output)", "Montrer sur les cadres des points leur règle de remplacement (↻ ♩ ‖)": "Show each point's replacement rule on its frame (↻ ♩ ‖)", "Mémoriser la disposition dans le premier preset libre": "Store the layout in the first free preset", "Nombre de points": "Number of points", "Nouveau plan au-dessus (mêmes points, sans signe)": "New plane above (same points, no sign)", "Nouveau tableau (copie du courant)": "New scene (copy of the current one)", "Nouveau tableau (copie du tableau courant) · clic droit : tableau vide": "New scene (copy of the current scene) · right-click: empty scene", "Nouvelle espèce : un signe neuf du générateur USTp, ouvert dans l'éditeur": "New species: a fresh sign from the USTp generator, opened in the editor", "Opérateur (LFO, ADSR…) de la banque du projet qui fait varier ce réglage": "Operator (LFO, ADSR…) from the project bank that modulates this setting", "Opérateurs : LFO, ADSR, rampe, bruit, pas — à brancher sur n'importe quel réglage": "Operators: LFO, ADSR, ramp, noise, step — to plug into any setting", "Opérateurs : LFO, ADSR, rampe, bruit, pas — à glisser sur n'importe quel réglage d'un USTp": "Operators: LFO, ADSR, ramp, noise, step — to drag onto any USTp setting", "Opérateurs : la banque (LFO, ADSR…)": "Operators: the bank (LFO, ADSR…)", "Ordre des points sur la figure : inverser, ou décaler d'un cran (les points changent de place)": "Order of points on the figure: reverse, or shift one step (points change place)", "Passage d'un tableau à l'autre": "Transition between scenes", "Pipette : prendre une couleur n'importe où à l'écran": "Eyedropper: pick a colour anywhere on screen", "Pipette : prélever une couleur à l'écran": "Eyedropper: sample a colour on screen", "Plan USTc : l'écosystème": "USTc plane: the ecosystem", "Plan USTc : l'écosystème comme un plan (un par tableau)": "USTc plane: the ecosystem as a plane (one per scene)", "Plans du tableau, du haut vers le bas. Clic : éditer ce plan · ◉ : afficher / masquer · double-clic : renommer": "Planes of the scene, top to bottom. Click: edit this plane · ◉: show / hide · double-click: rename", "Points d'ancrage, point sélectionné, plans, master FX": "Anchor points, selected point, planes, master FX", "Quand l'ordre change, les points se déplacent en suivant la forme (sinon en ligne droite, à la vitesse « Vit. »)": "When the order changes, points move along the shape (otherwise in a straight line, at “Speed”)", "Quand la sortie est en plein écran, les aperçus des signes sur le board se rafraîchissent 12 fois par seconde : la machine se consacre à la sortie": "When the output is full screen, sign previews on the board refresh 12 times per second: the machine focuses on the output", "Relevés : signes de SETPA/422 reproduits image par image": "Records: SETPA/422 signs reproduced frame by frame", "Remplir la population jusqu'à la cible": "Fill the population up to the target", "Rendre flottante": "Make floating", "Retirer de cette chaîne (reste dans la banque)": "Remove from this chain (stays in the bank)", "Retirer tous les individus": "Remove all individuals", "Retirer tous les signes du board (les points restent) — Annuler le défait": "Remove all signs from the board (points stay) — Undo reverts it", "Retracer / éditer la figure dessinée": "Redraw / edit the drawn figure", "Rien à annuler": "Nothing to undo", "Rien à rétablir": "Nothing to redo", "Rotation continue de la figure, en tours par mesure (synchro BPM)": "Continuous rotation of the figure, in turns per bar (BPM sync)", "Règles de toute la population": "Rules for the whole population", "Réglages communs à tout le signe": "Settings shared by the whole sign", "Répartir uniformément entre les deux extrêmes (3 points minimum)": "Distribute evenly between the two ends (3 points minimum)", "Signature rythmique": "Time signature", "Signes comportementaux en temps réel": "Real-time behavioural signs", "Supprimer": "Delete", "Supprimer cette sortie": "Delete this output", "Supprimer l'espèce": "Delete the species", "Supprimer le plan actif": "Delete the active plane", "Supprimer les clés sélectionnées (Suppr)": "Delete selected keys (Del)", "Séquence : enchaîne les tableaux, chacun pendant sa durée en mesures": "Sequence: chains the scenes, each for its duration in bars", "Séquence en boucle": "Looping sequence", "Taille des apercus": "Preview size", "Taille du signe : son cadre en px de sortie à 100 % (toutes ses copies sur le plateau suivent, chacune garde sa taille %)": "Sign size: its frame in output px at 100 % (all its copies on the stage follow, each keeps its own size %)", "Taille du texte de l'interface": "Interface text size", "Timeline : les tableaux en séquence et leurs plans": "Timeline: scenes in sequence and their planes", "Tout le cycle (F)": "Whole cycle (F)", "Tout lire : animer tous les aperçus (sinon image fixe, lecture au survol)": "Play all: animate all previews (otherwise still frame, play on hover)", "Tout retirer et revenir à 9 points en grille — Annuler le défait": "Remove everything and go back to 9 points in a grid — Undo reverts it", "Toute la sortie": "The whole output", "Un nouveau signe : une histoire à choix, et des curseurs d'axes": "A new sign: a choose-your-story, and axis sliders", "Un point de moins": "One point less", "Un point de plus": "One point more", "Vignettes": "Thumbnails", "Vitesse à laquelle les points glissent vers une nouvelle disposition (0 = saut immédiat)": "Speed at which points glide to a new layout (0 = instant jump)", "Zoomer": "Zoom in", "Zoomer (molette)": "Zoom in (wheel)", "filtrer (ex. diam, 2, lfo …)": "filter (e.g. diam, 2, lfo …)", "Éditer le signe et le comportement": "Edit the sign and the behaviour", "Éditeur USTp": "USTp editor", "Épingler l'image portant ce numéro (ou cliquer ◎ sur une vignette)": "Pin the frame with this number (or click ◎ on a thumbnail)", "Étirer la figure au format de la sortie (sinon proportions gardées)": "Stretch the figure to the output format (otherwise proportions kept)", "USTi : pas d'éditeur (clic droit > Transformer en USTa)": "USTi: no editor (right-click > Convert to USTa)", "USTp d'ancienne génération : traduit en signe (équivalent approché). « Appliquer » remplace l'ancien, « Annuler » le garde.": "Old-generation USTp: translated into a sign (approximate equivalent). “Apply” replaces the old one, “Cancel” keeps it.", "Éditeur USTp indisponible : le signe n'est pas modifiable.": "USTp editor unavailable: the sign cannot be edited.", "A se pose sur un point libre du plateau": "A lands on a free point of the stage", "Aucun point libre pour la copie": "No free point for the copy", "Aucun point libre": "No free point", "B se pose sur un point du plateau": "B lands on a point of the stage", "Cadre ajusté : toute l'animation tient dans le plateau à 100 %": "Frame adjusted: the whole animation fits the stage at 100 %", "Ce point est déjà occupé": "This point is already occupied", "Cette couleur est déjà dans la palette": "This colour is already in the palette", "Choisissez un point libre ou occupé par un USTp / USTa / USTi.": "Choose a free point or one occupied by a USTp / USTa / USTi.", "Cliquez la cible sur le board (Échap : annuler)": "Click the target on the board (Esc: cancel)", "Collé": "Pasted", "Coordonnées non reconnues": "Coordinates not recognised", "Couleur ajoutée à votre palette": "Colour added to your palette", "Coupé": "Cut", "Dupliqué": "Duplicated", "Dupliqué (points libres insuffisants)": "Duplicated (not enough free points)", "Export annulé": "Export cancelled", "Fenêtre bloquée par le navigateur": "Window blocked by the browser", "Il faut garder au moins un point": "At least one point must remain", "Il faut garder au moins une espèce.": "At least one species must remain.", "Il faut garder au moins une image": "At least one frame must remain", "Il reste un seul plan": "Only one plane left", "Il reste un seul tableau": "Only one scene left", "Le plan USTc existe déjà": "The USTc plane already exists", "Les relevés SETPA sont des presets : ajoutez-en une copie à l'écosystème.": "SETPA records are presets: add a copy of one to the ecosystem.", "Palette non enregistrée (stockage du navigateur plein)": "Palette not saved (browser storage full)", "Pipette : cliquez sur le board (Échap : annuler)": "Eyedropper: click on the board (Esc: cancel)", "Pipette annulée (cliquez sur le board)": "Eyedropper cancelled (click on the board)", "Pipette annulée": "Eyedropper cancelled", "Plus de point libre : retirez un item ou un individu.": "No free point left: remove an item or an individual.", "Points répartis": "Points distributed", "Presse-papiers vide": "Clipboard empty", "Projet enregistré": "Project saved", "Projet trop lourd pour la sauvegarde automatique : pensez à l'enregistrer (Cmd+S)": "Project too heavy for autosave: remember to save it (Cmd+S)", "Règle appliquée à tous les points": "Rule applied to all points", "Sauvegarde automatique impossible : pensez à enregistrer le projet (Cmd+S)": "Autosave impossible: remember to save the project (Cmd+S)", "Sélectionnez d'abord le(s) point(s) qui doivent recevoir l'effet": "First select the point(s) that should receive the effect", "Sélectionnez d'abord un point du board.": "First select a point on the board.", "Sélectionnez un ou plusieurs points": "Select one or more points", "Sélectionnez un point occupé ou un signe du catalogue": "Select an occupied point or a catalogue sign", "Sélectionnez un point occupé": "Select an occupied point", "Sélectionnez une vignette": "Select a thumbnail", "Tous les points suivent déjà le plan": "All points already follow the plane", "Transformation : glisser = déplacer · coins = taille · rond = rotation · Échap = quitter": "Transform: drag = move · corners = size · circle = rotation · Esc = exit", "Un plan va au moins vers une sortie": "A plane goes to at least one output", "Un signe va au moins vers une sortie": "A sign goes to at least one output", "Éléments introuvables": "Items not found", "Auto désactivé": "Auto off", "Auto : glisser un signe hors d'un point crée un point": "Auto: dropping a sign outside a point creates a point", "Trajet : les formes gardent leur taille, le chemin s'allonge": "Path: shapes keep their size, the path gets longer", "Trajet : tout le signe se met à l'échelle de l'axe": "Path: the whole sign scales to the axis", "Alignés horizontalement": "Aligned horizontally", "Alignés verticalement": "Aligned vertically", "Board réinitialisé": "Board reset", "Board vidé": "Board emptied", "Retiré du board": "Removed from the board", "Fermer l'éditeur sans appliquer les modifications ?": "Close the editor without applying the changes?", "Un éditeur USTa est déjà ouvert : ses modifications non appliquées seront perdues. Continuer ?": "A USTa editor is already open: its unapplied changes will be lost. Continue?", "Un éditeur USTp est déjà ouvert : ses modifications non appliquées seront perdues. Continuer ?": "A USTp editor is already open: its unapplied changes will be lost. Continue?", "Durée dans la séquence (mesures)": "Duration in the sequence (bars)", "Nom de la sortie": "Output name", "Nom du plan": "Plane name", "Nom du tableau": "Scene name", "Continuer": "Continue", "Oui": "Yes", "Non": "No", "Langue de l'interface": "Interface language", "Adhérence": "Adhesion", "Afficher / masquer la vue (plan de travail)": "Show / hide the view (workspace)", "Ajouter un pic (valeur par défaut, place dans le plus grand intervalle)": "Add a peak (default value, placed in the largest gap)", "Aligner le temps des points sur la grille": "Snap point times to the grid", "Aller à ce tableau (immédiat)": "Go to this scene (immediate)", "Ancrer dans l'éditeur": "Dock in the editor", "Ancrer à droite": "Dock right", "Ancrer à gauche": "Dock left", "Annuler le remplacement prévu": "Cancel the scheduled replacement", "Aucun fichier vidéo ou image reconnu.": "No video or image file recognised.", "Bord enroulé": "Wrapped edge", "Bézier auto": "Auto Bézier", "Centre au milieu du board": "Centre in the middle of the board", "Chaque point (haut ou bas) est editable : valeur, position, tangentes in/out.": "Each point (top or bottom) is editable: value, position, in/out tangents.", "Chasse prédateur-proie": "Predator-prey hunt", "Cliquer, puis cliquer sur la courbe pour y placer un point": "Click, then click the curve to place a point there", "Composition (plan / master)": "Compositing (plane / master)", "Copie du tableau courant": "Copy of the current scene", "Côtés": "Sides", "Delai (à venir)": "Delay (coming soon)", "Delier la tangente du point actif": "Unlink the active point's tangent", "Durée de vie s": "Lifespan s", "Durée du cycle (boucle)": "Cycle duration (loop)", "Défense": "Defence", "Démarrage de l'encodeur…": "Starting the encoder…", "Déplacement linéaire": "Linear movement", "Déplacer": "Move", "Déplacer vers": "Move to", "Déplacer vers le bas": "Move down", "Déplacer vers le haut": "Move up", "Déplacer à droite": "Move right", "Déplacer à gauche": "Move left", "Dérive du centre": "Centre drift", "Développés": "Advanced", "Edit / Contrôles": "Edit / Controls", "Enregistrer le projet   (Cmd+S)": "Save project   (Cmd+S)", "Enregistré par le navigateur en temps réel : l'export dure autant que l'animation. Fonctionne sans connexion. Fond opaque.": "Recorded by the browser in real time: the export lasts as long as the animation. Works offline. Opaque background.", "Filé": "Streak", "Formation en chaîne": "Chain formation", "Forme de la figure visible sur le board": "Figure shape visible on the board", "Fréquence": "Frequency", "Glisser un rectangle sur le graphe pour zoomer dessus": "Drag a rectangle on the graph to zoom in", "Général": "General", "Généraux": "General", "H.264, lisible partout. La première fois, ffmpeg (environ 30 Mo) est chargé depuis internet. Fond opaque.": "H.264, plays everywhere. The first time, ffmpeg (about 30 MB) is loaded from the internet. Opaque background.", "Immobilité": "Stillness", "Interaction avec le milieu": "Interaction with the environment", "Intégrer dans le board (onglet)": "Embed in the board (tab)", "Le trait grossit là où la main s'arrête (l'encre s'accumule) : tenez la pointe en place.": "The stroke thickens where the hand stops (ink builds up): hold the tip in place.", "Lecture du fichier impossible.": "Unable to read the file.", "MPEG-4, compatibilité maximale. La première fois, ffmpeg est chargé depuis internet. Fond opaque.": "MPEG-4, maximum compatibility. The first time, ffmpeg is loaded from the internet. Opaque background.", "Mimétisme": "Mimicry", "Nage synchronisée": "Synchronised swimming", "Nouveau tableau vide (même disposition)": "New empty scene (same layout)", "Ouvrir un projet…   (Cmd+O)": "Open a project…   (Cmd+O)", "Perméabilité": "Permeability", "Pipette : prendre une couleur sur le board": "Eyedropper: pick a colour on the board", "Point sur courbe": "Point on curve", "Population — règles générales": "Population — general rules", "Prend le point du board sélectionné comme centre": "Takes the selected board point as centre", "ProRes 4444 avec transparence": "ProRes 4444 with transparency", "Précomposition : le cadre dans lequel l'USTp est composé, en px de sortie à 100 %": "Precomp: the frame in which the USTp is composed, in output px at 100 %", "Préparation…": "Preparing…", "Périodes": "Periods", "Queue de comète": "Comet tail", "Rayon du territoire": "Territory radius", "Remplacement à la fin du cycle": "Replacement at the end of the cycle", "Reprendre répertoire et matière de l'espèce": "Take back the species' repertoire and matter", "Retirer la référence": "Remove the reference", "Retracer la figure": "Redraw the figure", "Réactivité (à venir)": "Reactivity (coming soon)", "Réinitialiser la vue": "Reset the view", "Réinitialiser le board : tout retirer et revenir à 9 points en grille ?": "Reset the board: remove everything and go back to 9 points in a grid?", "Sauvegarde auto : toutes les 15 s": "Autosave: every 15 s", "Session précédente retrouvée": "Previous session restored", "Signature rythmique (reglable dans la barre principale)": "Time signature (set in the main bar)", "Sociabilité": "Sociability", "Sous-divisions de la grille": "Grid subdivisions", "Stratégies défensives": "Defensive strategies", "Supprimer le point actif": "Delete the active point", "UST Player : filtres SVG non appliqués aux canvas par ce navigateur — calcul logiciel": "UST Player: SVG filters not applied to canvases by this browser — software rendering", "USTa — Réglages": "USTa — Settings", "USTi importé": "USTi imported", "USTp — Clés / courbes": "USTp — Keys / curves", "Vider les points": "Empty the points", "Vol groupé (flocking)": "Flocking", "Vue et réglages détachés ou masqués : boutons « Vue » et « Réglages » de la barre.": "View and settings detached or hidden: “View” and “Settings” buttons in the bar.", "Vue et éditeur détachés ou masqués : boutons « Vue » et « Éditeur » de la barre.": "View and editor detached or hidden: “View” and “Editor” buttons in the bar.", "ZIP des images…": "ZIP of the frames…", "Zoom arrière": "Zoom out", "aucun USTp ouvert dans l'éditeur": "no USTp open in the editor", "ce fichier n'est pas un projet UST Player": "this file is not a UST Player project", "ce navigateur ne sait pas enregistrer un canevas": "this browser cannot record a canvas", "iPad détecté": "iPad detected", "Écran tactile détecté": "Touchscreen detected", "Passer à l'affichage tablette ?": "Switch to the tablet display?", "barre d'outils tactile sur le board (dupliquer, copier, coller, retirer, annuler)": "touch toolbar on the board (duplicate, copy, paste, remove, undo)", "boutons et textes agrandis, actions des vignettes toujours visibles": "larger buttons and text, thumbnail actions always visible", "en portrait : catalogue et sortie en tiroirs par-dessus le board": "in portrait: catalogue and output as drawers over the board", "Éditer les nœuds de la figure": "Edit the figure's nodes", "Élasticité": "Elasticity", "à l'échelle": "to scale", "à la fin du cycle": "at the end of the cycle", "écosystème": "ecosystem", "éditeur chargé, signes non ajoutés": "editor loaded, signs not added", "Déplacer avant": "Move before", "Déplacer après": "Move after", "Éditer les nœuds": "Edit the nodes", "position figée": "fixed position", "préréglages": "presets", "annulé": "cancelled", "Enregistrer": "Save", "Nouveau": "New", "Renommer": "Rename", "Renommer…": "Rename…", "Supprimer…": "Delete…", "Fermée": "Closed", "Ouverte": "Open", "Aucun": "None", "Aucune": "None", "Tous": "All", "Toutes": "All", "Taille %": "Size %", "Remplace immédiatement": "Replace immediately", "Utilitaires": "Utilities", "Sorties du point": "Point outputs", "Sorties du plan": "Plane outputs", "Vider ce point": "Empty this point", "Chaine": "Chain", "Durée (temps)": "Duration (beats)", "Editer (dessin)": "Edit (drawing)", "Flottement": "Floating", "Liaison": "Link", "Ondulation": "Wave", "Transformer en USTa": "Convert to USTa", "Tremblement": "Trembling", "Battement": "Flapping", "vide": "empty", "clic": "click", "éditer ce plan": "edit this plane", "FX du point": "Point FX", "FX du signe (partout)": "Sign FX (everywhere)", "Annulé": "Undone", "Rétabli": "Redone", "Copié": "Copied", "Enregistré": "Saved", "Export terminé": "Export finished", "sélection": "selection", "la transmission n'est pas encore disponible": "transmission is not available yet", "Durée dans la séquence": "Duration in the sequence", "Placer ici": "Place here", "Valeur": "Value", "Ajouter": "Add", "Éditeur USTa": "USTa editor", "Fenêtre de sortie": "Output window", "Plein écran": "Full screen", "Lecture": "Play", "Boucle": "Loop", "Gamma V": "Gamma G", "Garder": "Keep", "Les clairs": "The lights", "Les sombres": "The darks", "Duplication chromatique": "Chromatic split", "Écart px": "Offset px", "Vibration px": "Jitter px", "Animé": "Animated", "Zoom %/image": "Zoom %/frame", "Rotation °/image": "Rotation °/frame", "Décalage X": "Offset X", "Décalage Y": "Offset Y", "Teinte °/image": "Hue °/frame", "Écho / delay": "Echo / delay", "Retard (temps)": "Delay (beats)", "Opacité des échos %": "Echo opacity %", "Décalage X / copie": "Offset X / copy", "Décalage Y / copie": "Offset Y / copy", "Échelle % / copie": "Scale % / copy", "Teinte ° / copie": "Hue ° / copy", "Mosaïque": "Mosaic", "Taille px": "Size px", "Miroir / kaléido": "Mirror / kaleido", "Gauche → droite": "Left → right", "Droite → gauche": "Right → left", "Haut → bas": "Top → bottom", "Bas → haut": "Bottom → top", "Kaléido 4": "Kaleido 4", "Stroboscope": "Strobe", "Cadence (temps)": "Rate (beats)", "Allumé %": "On %", "Coupure": "Cut", "Flash + fondu": "Flash + fade", "Profondeur de la modulation": "Modulation depth", "Composition : agit sur un plan ou le master, visible dans les sorties (fenêtre de sortie, snapshot), pas sur le board.": "Compositing: acts on a plane or the master, visible in the outputs (output window, snapshot) and on the board with “FX board”.", "Ce navigateur ne sait pas filtrer les canvas : visible sur le board seulement.": "This browser cannot filter canvases: visible on the board only.", "Banque — glisser dans la chaîne :": "Bank — drag into the chain:", "→ plan": "→ plane", "Envoyer ▶": "Send ▶", "PREVIEW : la sortie garde le programme, le board est libre": "PREVIEW: the output keeps the programme, the board is free", "Sortie = board": "Output = board", "PREVIEW — la sortie montre le programme · « Envoyer ▶ » pour jouer le board": "PREVIEW — the output shows the programme · “Send ▶” to play the board", "Montrer sur le board l'image composée (FX de composition des plans et du master : écho, rémanence, miroir…), pour vérifier": "Show the composed image on the board (compositing FX of the planes and the master: echo, trails, mirror…), to check", "PREVIEW : la sortie garde le programme (la scène telle qu'au passage en preview), le board est libre pour préparer un tableau ou une séquence": "PREVIEW: the output keeps the programme (the scene as it was when preview started), the board is free to prepare a scene or a sequence", "Fondu vers la sortie, en temps (0 = coupure)": "Fade to the output, in beats (0 = cut)", "Envoyer le board à la sortie (fondu) et quitter la preview": "Send the board to the output (fade) and leave preview", "Enregistrement (bounce)": "Recording (bounce)", "Qualité": "Quality", "Haute": "High", "Choisir le dossier…": "Choose the folder…", "dans le dossier d'export": "in the export folder", "H.264 (MP4) — temps réel": "H.264 (MP4) — real time", "VP9 (WebM) — temps réel": "VP9 (WebM) — real time", "Suite JPEG": "JPEG sequence", "Suite PNG (alpha possible)": "PNG sequence (alpha possible)", "ProRes 422 HQ (via images)": "ProRes 422 HQ (via frames)", "ProRes 4444 + alpha (via images)": "ProRes 4444 + alpha (via frames)", "Fond transparent (sinon noir)": "Transparent background (otherwise black)", "Dossier où sont écrites les prises": "Folder where takes are written", "Dossier des images des prises ProRes (sinon dans le dossier d'export)": "Folder for the frames of ProRes takes (otherwise in the export folder)", "Revenir au dossier d'export": "Back to the export folder", "Ce navigateur ne permet pas de choisir un dossier : la prise est gardée en mémoire puis téléchargée à la fin (prises courtes).": "This browser cannot choose a folder: the take is kept in memory and downloaded at the end (short takes).", "Convertir en ProRes ici": "Convert to ProRes here", "Convertir en ProRes ici (prise longue : risqué)": "Convert to ProRes here (long take: risky)", "Encode la dernière prise en ProRes dans le navigateur (prises courtes : tout passe par la mémoire). Sinon : faire_video.command dans le dossier de la prise.": "Encodes the last take to ProRes in the browser (short takes: everything goes through memory). Otherwise: faire_video.command in the take's folder.", "Temps réel : la sortie choisie est enregistrée telle qu'elle joue (preview comprise). Images écrites une par une ; si la machine sature, des images sont perdues (compteur).": "Real time: the chosen output is recorded as it plays (preview included). Frames written one by one; if the machine is overloaded, frames are dropped (counter).", "Temps réel : la sortie choisie est enregistrée telle qu'elle joue (preview comprise). Écrit sur le disque au fil de l'eau.": "Real time: the chosen output is recorded as it plays (preview included). Written to disk as it goes.", "Enregistrement en cours — clic : arrêter": "Recording — click: stop", "Enregistrement : choisissez d'abord le dossier d'export": "Recording: choose the export folder first", "Accès au dossier d'export refusé": "Access to the export folder denied", "Choix de dossier : Chrome / Edge seulement — ici la prise sera téléchargée à la fin": "Folder choice: Chrome / Edge only — here the take will be downloaded at the end", "Réglage pris en compte à la prochaine prise": "Setting applied from the next take", "Format indisponible dans ce navigateur": "Format unavailable in this browser", "Finalisation de la prise…": "Finalising the take…", "Temps réel : la sortie choisie est enregistrée telle qu'elle joue (preview comprise). Images écrites une par une ; si la machine sature, l'image précédente est répétée (compteur) pour garder la durée réelle.": "Real time: the chosen output is recorded as it plays (preview included). Frames written one by one; if the machine is overloaded, the previous frame is repeated (counter) to keep the real duration.", "+ fond": "+ background", "Plan Fond créé (en dessous des autres)": "Background plane created (below the others)", "Plan Fond : couleur, dégradé, trame à points, décor, motif ou animation (sous les autres plans)": "Background plane: colour, gradient, dot screen, décor, pattern or animation (below the other planes)", "Préréglage": "Preset", "Couleur unie": "Plain colour", "Dégradé": "Gradient", "Trame à points": "Dot screen", "Décor (collines pointillées)": "Décor (dotted hills)", "Rayures": "Stripes", "Damier": "Checker", "Grille de points": "Dot grid", "Bruit / papier": "Noise / paper", "— choisir —": "— choose —", "(importez des USTi)": "(import some USTi)", "Cadrage": "Framing", "Remplir": "Fill", "Contenir": "Contain", "Étirer": "Stretch", "Fond transparent": "Transparent ground", "Couleur 1": "Colour 1", "Couleur 2": "Colour 2", "Motif": "Pattern", "Régularité": "Regularity", "Quasicristal": "Quasicrystal", "Trame diag.": "Diagonal screen", "Angle diag.": "Diag. angle", "Période diag.": "Diag. period", "Découpe": "Cut", "Diagonale": "Diagonal", "Carreaux": "Checks", "Angle découpe": "Cut angle", "Bandes": "Bands", "Crêtes": "Peaks", "Finesse px": "Dot px", "Détail": "Detail", "Période px": "Period px", "Épaisseur %": "Thickness %", "Case px": "Square px", "Graine": "Seed", "Nouvelle variation": "New variation", "Animation du fond": "Background animation", "Défil. X px/s": "Scroll X px/s", "Défil. Y px/s": "Scroll Y px/s", "Graine / mesures": "Seed / bars", "Le fond est dessiné sous les signes du plan ; le plan garde opacité, fusion, sorties et FX.": "The background is drawn under the plane's signs; the plane keeps its opacity, blend, outputs and FX.", "Nuit bleue (dégradé)": "Blue night (gradient)", "Halo central": "Central glow", "Trame fine": "Fine screen", "Trame quasicristal": "Quasicrystal screen", "Trame gravure": "Engraving screen", "Collines pointillées": "Dotted hills", "Collines nuit": "Night hills", "Rayures diagonales": "Diagonal stripes", "Papier": "Paper", "Échelle %": "Scale %", "Densité (trame)": "Density (screen)", "Taille du point": "Dot size", "Fond du motif": "Pattern ground", "Décor (collines)": "Décor (hills)", "Stries RGB (glitch)": "RGB streaks (glitch)", "Lignes de flux": "Flow lines", "Bruit fractal": "Fractal noise", "Bruit RVB": "RGB noise", "Gravure (tailles-douces)": "Engraving (intaglio)", "RVB": "RGB", "CMJ": "CMY", "Couleur du motif": "Pattern colour", "Sens": "Direction", "Longueur": "Length", "Largeur px": "Width px", "Motif 2": "Pattern 2", "Zone motif 2": "Pattern 2 zone", "Lignes": "Lines", "Échelle": "Scale", "Torsion": "Twist", "Douceur": "Softness", "Fond → motif": "Ground → pattern", "Gris": "Grey", "Ton": "Tone", "Bruit": "Noise", "Pas px": "Step px", "Contre-taille": "Cross-hatching", "Glitch RGB": "RGB glitch", "Glitch CMJ": "CMY glitch", "Flux noir et rouge": "Black and red flow", "Flux nuit": "Night flow", "Nuages fractals": "Fractal clouds", "Fractal RVB": "RGB fractal", "Bruit RVB gros grain": "Coarse RGB noise", "Gravure": "Engraving", "Gravure radiale": "Radial engraving", "Guilloché": "Guilloche"};
 var I18N_CACHE = new Map();
 var I18N_ATTRS = ['title', 'placeholder'];
 function i18nPl(n, one, many) { return (+n > 1 ? many : one); }
