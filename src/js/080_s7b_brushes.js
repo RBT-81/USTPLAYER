@@ -328,6 +328,7 @@ function brushDraw(ctx, s, path, tint, am) {
  */
 function dA(ctx, s, usta, gFx, overrideColor) {
   ctx.clearRect(0, 0, s, s);
+  if (usta.tmn) { if (window.TMN_READY) tmnDrawItem(ctx, s, usta, overrideColor); return; }   // v122: a block of score (SECTION 21)
   ctx.save();
   fxJit(ctx, {}, gFx);
   const frames = usta.frames || [];

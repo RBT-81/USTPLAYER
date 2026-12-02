@@ -239,7 +239,8 @@ function dAST(id) {
  * Rebuilds the USTi (imported media) catalogue grid. Right-click: change FPS, convert to USTa, delete.
  */
 function bUSTi() {   // v117: the signs of USTp.2 have their own tab
-  bUSTiInto(document.getElementById('usti-grid'), uiL.filter(u => !u.ustp2));
+  bUSTiInto(document.getElementById('usti-grid'), uiL.filter(u => !u.ustp2 && !u.tmn));
+  bUSTiInto(document.getElementById('tmn-grid'), uiL.filter(u => u.tmn));   // v122: TMN (SECTION 21)
   bUSTiInto(document.getElementById('u2-grid'), uiL.filter(u => u.ustp2));
 }
 function bUSTiInto(g, list) {
@@ -260,7 +261,7 @@ function bUSTiInto(g, list) {
     u.cvs.push(cv);
     const nm = document.createElement('div');
     nm.className = 'pnm';
-    nm.textContent = u.name + ' (' + (u.frames?.length || 0) + 'f)';
+    nm.textContent = u.tmn ? u.name + ' (' + Math.round(tmnLen(u.tmn) / tmnMeas(u.tmn)) + ' mes.' + (u.tmn.play === 'once' ? ', 1×' : ', ⟳') + ')' : u.name + ' (' + (u.frames?.length || 0) + 'f)';
     el.append(cv, nm);
     const acts = document.createElement('div');
     acts.className = 'pi-actions';
@@ -284,6 +285,7 @@ function bUSTiInto(g, list) {
     });
     el.addEventListener('contextmenu', e => {
       e.preventDefault();
+      if (u.tmn) { sCtxMenu(e.clientX, e.clientY, [{ label: 'Écrire dans l\'éditeur TMN', action: () => tmnEdOpen(u) }, { label: u.tmn.play === 'boucle' ? 'Lecture : une fois' : 'Lecture : en boucle', action: () => { u.tmn.play = u.tmn.play === 'boucle' ? 'once' : 'boucle'; TMNP.delete(u.id); bUSTi(); } }, { label: 'Dupliquer', action: () => { const c = JSON.parse(JSON.stringify(Object.assign({}, u, { cvs: [] }))); c.id = 'i' + Date.now() + Math.random().toString(36).slice(2, 6); c.name = u.name + ' copie'; c.cvs = []; uiL.push(c); bUSTi(); } }, { label: 'Supprimer', action: () => dUSTI(u.id) }]); return; }
       sCtxMenu(e.clientX, e.clientY, [{
         label: 'Changer FPS... (' + u.fps + ')',
         action: () => uiPrompt('Nouveau FPS pour « ' + u.name + ' » :', u.fps || 25, v => {

@@ -19,6 +19,7 @@ transport/bpm            fx:fxmx5xe5z0/hue         op:opmx5xdnp/per        plane
 | plane | `plane:<index>` | `vis`, `opa`, `blend` |
 | point | `point:<index>` | `size`, `rot`, `opa` (points of the active plane that hold a sign) |
 | u2live | `u2live:<item id>` | live USTp.2 signs (v121): `temps`, `champ` (gravity), `champDir`, `vent`, `ventDir`, `rafale`, `trainee`, `agit` (internal energy ×), `pousse` (trigger), `reset` (trigger: back to the neutral form); playable signs add `jx`, `jy` (−1 … 1) and `saut` (bool) |
+| tmn | `tmn:<item id>` | blocks of score (v122): `bpm` (own tempo), `tempo` (global / propre), `vel`, `prog` (GM 0 … 127), `play` (boucle / once), `cursor`, `restart` (trigger) |
 
 Ids of operators and FX are stable (saved in the project); plane and point indexes follow the current tableau.
 

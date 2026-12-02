@@ -78,6 +78,7 @@ window.__ustPump = () => { const g = loopNext._go; if (g) g(); };
   }));
   uiL.forEach(u => u.playT = (u.playT || 0) + dt * (u.fps || 25));
   u2LiveTick(dt);   // v121: live USTp.2 signs (SECTION 17g, USTp.2 host)
+  if (window.TMN_READY) tmnTick(dt);   // v122: TMN blocks of score sound and move their cursor (SECTION 21)
   uiL.forEach(u => u.cvs.forEach(c => {
     if (!c.isConnected || (catList && c.classList.contains('cat-canvas'))) return;
     const onB = c.classList.contains('ust-canvas'),

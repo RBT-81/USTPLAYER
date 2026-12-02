@@ -136,6 +136,7 @@ function onUD() {
   tp?.classList.remove('hot');
   ta?.classList.remove('hot');
   ti?.classList.remove('hot');
+  if (dI && window.TMN_READY && tmnDropSign(dI, tmnPtr.x, tmnPtr.y)) { dI = null; dPTi = null; return; }   // v122: a sign let go on the staff of the TMN editor
   if (dI && dI.type === 'ustc') {  // v49: a USTc tile dropped on the board
     const it = dI;
     let pi = dPTi;
