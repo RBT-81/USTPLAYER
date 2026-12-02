@@ -1,0 +1,223 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟥 CSS 5 — OUTPUT PANEL (right)
+ * Resolution, snapshot, external window, Syphon/Spout toggles and the Sends list.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.out-panel {
+  width: var(--out-w, 195px);
+  flex-shrink: 0;
+  border-left: 1px solid rgba(255, 255, 255, .08);
+  background: #111;
+  transition: width .2s, opacity .2s;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column
+}
+
+.out-panel.hidden {
+  width: 0;
+  opacity: 0;
+  border: none
+}
+
+.out-top {
+  padding: 5px 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  flex-shrink: 0
+}
+
+.out-body {
+  flex: 1;
+  padding: 6px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px
+}
+
+.out-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 3px
+}
+
+.out-sec-t {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border-bottom: 1px solid rgba(255, 255, 255, .05);
+  padding-bottom: 2px
+}
+
+.out-btn {
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .04);
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  cursor: pointer;
+  text-align: center
+}
+
+.out-btn:hover {
+  background: rgba(255, 255, 255, .09);
+  color: #fff
+}
+
+.out-btn.primary {
+  background: rgba(80, 220, 120, .1);
+  border-color: rgba(80, 220, 120, .28);
+  color: rgba(80, 220, 120, .8)
+}
+
+.out-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1px 0
+}
+
+.out-toggle-lbl {
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.tog {
+  width: 22px;
+  height: 11px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .1);
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0
+}
+
+.tog.on {
+  background: rgba(80, 220, 120, .4)
+}
+
+.tog::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: .5;
+  transition: transform .15s
+}
+
+.tog.on::after {
+  transform: translateX(11px);
+  opacity: 1
+}
+
+.snap-prev {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #080808;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  overflow: hidden
+}
+
+.snap-prev canvas {
+  width: 100%;
+  height: 100%;
+  display: block
+}
+
+.out-info {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45);
+  padding: 2px 3px;
+  background: rgba(255, 255, 255, .03);
+  border-radius: 3px;
+  line-height: 1.4
+}
+
+.res-row {
+  display: flex;
+  align-items: center;
+  gap: 3px
+}
+
+.res-inp {
+  width: 46px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 3px;
+  padding: 2px 4px;
+  font-size: calc(9px * var(--ts, 1));
+  color: #fff;
+  outline: none;
+  text-align: center
+}
+
+.res-inp:focus {
+  border-color: rgba(120, 180, 255, .4)
+}
+
+.res-lbl {
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.send-add {
+  display: flex;
+  gap: 3px
+}
+
+.send-input {
+  flex: 1;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 3px;
+  padding: 2px 4px;
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: #fff;
+  outline: none
+}
+
+.send-confirm {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: rgba(80, 220, 120, .1);
+  border: 1px solid rgba(80, 220, 120, .22);
+  color: rgba(80, 220, 120, .8);
+  cursor: pointer
+}
+
+.send-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 3px;
+  background: rgba(255, 255, 255, .03);
+  border-radius: 3px;
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45)
+}
+
+.send-del {
+  color: rgba(255, 80, 80, .3);
+  cursor: pointer;
+  margin-left: auto
+}
+
+.send-del:hover {
+  color: rgba(255, 80, 80, .8)
+}
+
+

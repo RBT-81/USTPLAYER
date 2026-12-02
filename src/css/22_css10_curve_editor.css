@@ -1,0 +1,316 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟪 CSS 10 — CURVE EDITOR
+ * Docked keyframe graph: toolbar (.ce-top), scrolling graph (.ce-graph-scroll) with sticky axes, Reaper-style
+ * scrollbars (.ce-hscroll-* / .ce-vscroll-*), and the numeric side panel (.ce-side).
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.curve-editor {
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 420px;
+  margin-top: 4px
+}
+
+.ce-top {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  gap: 12px;
+  flex-shrink: 0;
+  background: #1a1a1a;
+  flex-wrap: wrap
+}
+
+.ce-title {
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 600;
+  color: rgba(255, 255, 255, .8)
+}
+
+.ce-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.ce-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer
+}
+
+.ce-zoom-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .6);
+  cursor: pointer;
+  font-size: calc(11px * var(--ts, 1));
+  display: flex;
+  align-items: center;
+  justify-content: center
+}
+
+.ce-zoom-btn:hover {
+  background: rgba(255, 255, 255, .12)
+}
+
+.ce-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden
+}
+
+.ce-graph-scroll {
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: auto;
+  background: #0a0e14;
+  position: relative;
+  scrollbar-width: none;
+  -ms-overflow-style: none
+}
+
+.ce-graph-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0
+}
+
+.ce-grow {
+  display: flex;
+  align-items: stretch
+}
+
+.ce-yaxis {
+  flex: none;
+  width: 34px;
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: #0a0e14;
+  border-right: 1px solid rgba(255, 255, 255, .08)
+}
+
+.ce-yaxis>span {
+  position: absolute;
+  right: 5px;
+  transform: translateY(-50%);
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  font-variant-numeric: tabular-nums
+}
+
+.ce-xrow {
+  display: flex;
+  position: sticky;
+  bottom: 14px;
+  z-index: 4
+}
+
+.ce-corner {
+  flex: none;
+  width: 34px;
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: #0e131a;
+  border-right: 1px solid rgba(255, 255, 255, .08);
+  border-top: 1px solid rgba(255, 255, 255, .08)
+}
+
+.ce-xaxis {
+  flex: none;
+  position: relative;
+  background: #0e131a;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  height: 20px
+}
+
+.ce-xaxis>span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums
+}
+
+.ce-hscroll-row {
+  display: flex;
+  align-items: stretch;
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  height: 14px;
+  background: #0e131a;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  box-sizing: border-box
+}
+
+.ce-hscroll-track {
+  position: relative;
+  flex: 1
+}
+
+.ce-hscroll-thumb {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  background: rgba(122, 180, 255, .35);
+  border-radius: 2px;
+  cursor: grab
+}
+
+.ce-hscroll-thumb:active {
+  cursor: grabbing;
+  background: rgba(122, 180, 255, .5)
+}
+
+.ce-hscroll-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: ew-resize
+}
+
+.ce-hscroll-handle-l {
+  left: -3px
+}
+
+.ce-hscroll-handle-r {
+  right: -3px
+}
+
+.ce-scroll-btns {
+  display: flex;
+  flex-shrink: 0
+}
+
+.ce-scroll-btn {
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: rgba(255, 255, 255, .45);
+  font-size: calc(9px * var(--ts, 1));
+  background: rgba(255, 255, 255, .04);
+  border-left: 1px solid rgba(255, 255, 255, .06);
+  user-select: none
+}
+
+.ce-scroll-btn:hover {
+  background: rgba(255, 255, 255, .14);
+  color: rgba(255, 255, 255, .8)
+}
+
+.ce-side {
+  width: 200px;
+  flex-shrink: 0;
+  border-left: 1px solid rgba(255, 255, 255, .07);
+  background: #111;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px
+}
+
+.ce-num {
+  width: 52px;
+  font-size: calc(9px * var(--ts, 1));
+  color: #fff;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 3px;
+  padding: 2px 4px;
+  text-align: right;
+  outline: none
+}
+
+.ce-num:focus {
+  border-color: rgba(120, 180, 255, .6);
+  background: rgba(120, 180, 255, .08)
+}
+
+.ce-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .55)
+}
+
+.ce-vscroll-col {
+  width: 14px;
+  flex-shrink: 0;
+  background: #0e131a;
+  border-left: 1px solid rgba(255, 255, 255, .08);
+  display: flex;
+  flex-direction: column
+}
+
+.ce-vscroll-track {
+  flex: 1;
+  position: relative
+}
+
+.ce-vscroll-thumb {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  background: rgba(122, 180, 255, .35);
+  border-radius: 2px;
+  cursor: grab
+}
+
+.ce-vscroll-thumb:active {
+  cursor: grabbing;
+  background: rgba(122, 180, 255, .5)
+}
+
+.ce-vscroll-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7px;
+  cursor: ns-resize
+}
+
+.ce-scroll-btns-v {
+  display: flex;
+  flex-direction: column
+}
+
+.ce-scroll-btns-v .ce-scroll-btn {
+  width: 14px;
+  border-left: none;
+  border-top: 1px solid rgba(255, 255, 255, .06)
+}
+
+.ce-vscroll-handle-t {
+  top: -3px
+}
+
+.ce-vscroll-handle-b {
+  bottom: -3px
+}
+
+

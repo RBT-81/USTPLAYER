@@ -1,0 +1,75 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 📱 CSS 11 — TABLET DISPLAY (v88)   html.tab = touch layout, html.tab.portrait = drawers
+ * Bigger hit targets, actions always visible (no hover on a touch screen), touch-action so that a finger drag is a drag
+ * (not a page scroll / zoom), top bar scrolls sideways, catalogue and output panel become drawers in portrait.
+ * ════════════════════════════════════════════════════════════════════════════ */
+html.tab, html.tab body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100% }
+html.tab .screen { height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+html.tab button, html.tab .toggle-btn, html.tab .z-btn, html.tab .ctb, html.tab .cv-btn, html.tab .stab, html.tab .tu, html.tab .tempo-tap,
+html.tab .add-btn, html.tab .pi-btn, html.tab .win-ico, html.tab .win-grip { touch-action: manipulation }
+html.tab #board, html.tab #oa, html.tab canvas, html.tab svg, html.tab .splitter, html.tab .syn-split, html.tab .ae-split, html.tab .win-grip,
+html.tab .scrub-val, html.tab input[type=range], html.tab .fwin-bar, html.tab .fwin-h, html.tab .ui-dlg { touch-action: none }
+html.tab .ps, html.tab .pi { touch-action: pan-y }            /* the tile grid scrolls vertically; a sideways drag takes a tile to the board */
+/* top bar: bigger, scrolls sideways instead of cutting */
+html.tab .topbar { overflow-x: auto; overflow-y: hidden; min-height: 46px; gap: 8px; scrollbar-width: none; touch-action: pan-x }
+html.tab .topbar::-webkit-scrollbar { display: none }
+html.tab .topbar > * { flex-shrink: 0 }
+html.tab .toggle-btn { padding: 7px 11px; min-height: 32px; border-radius: 6px }
+html.tab .z-btn { width: 30px; height: 30px; border-radius: 5px }
+html.tab .tu, html.tab .tempo-tap { padding: 6px 8px; min-height: 28px; display: inline-flex; align-items: center }
+html.tab .tempo-input { width: 46px; min-height: 28px }
+html.tab .sm-tog { width: 30px; height: 16px; border-radius: 8px }
+html.tab .bg-sw { width: 28px; height: 28px }
+/* catalogue */
+html.tab .ctb { padding: 10px 4px }
+html.tab .cv-btn { min-width: 30px; min-height: 30px; display: inline-flex; align-items: center; justify-content: center }
+html.tab .add-btn { padding: 9px 8px }
+html.tab .pi-actions, html.tab .pi-btn, html.tab .tt-label, html.tab .frame-pin { opacity: 1 }
+html.tab .pi-btn { width: 20px; height: 20px; border-radius: 4px }
+html.tab .stab { padding-top: 7px; padding-bottom: 7px }
+html.tab .splitter { min-width: 14px; min-height: 14px }
+html.tab .win-ico, html.tab .win-grip { min-width: 26px; min-height: 26px; display: inline-flex; align-items: center; justify-content: center }
+/* sliders and value boxes */
+html.tab input[type=range] { min-height: 30px }
+html.tab input[type=range].scrub-sl { height: 30px }
+html.tab input[type=range].scrub-sl::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -9px }
+html.tab .scrub-val { min-height: 26px; display: inline-flex; align-items: center }
+html.tab select, html.tab input[type=number], html.tab input[type=text] { min-height: 28px; font-size: max(13px, 1em) }
+html.tab body .genui button, html.tab body .genui label.btn, html.tab body .genui .shape-btn { min-height: 28px; padding-left: 8px; padding-right: 8px }
+html.tab .ui-dlg-btn { min-height: 38px; padding: 0 16px }
+html.tab #ctx-menu > div { padding: 12px 16px !important }
+/* portrait: catalogue and output panel are drawers over the board (the board keeps the whole width) */
+html.tab.portrait .body { position: relative }
+html.tab.portrait .cat { position: absolute; left: 0; top: 0; bottom: 0; z-index: 60; width: min(var(--cat-w, 300px), 80vw); box-shadow: 10px 0 30px rgba(0,0,0,.65) }
+html.tab.portrait .cat.side-right { left: auto; right: 0 }
+html.tab.portrait .out-panel { position: absolute; right: 0; top: 0; bottom: 0; z-index: 60; width: min(var(--out-w, 260px), 80vw); box-shadow: -10px 0 30px rgba(0,0,0,.65) }
+html.tab.portrait .out-panel.side-left { right: auto; left: 0 }
+html.tab.portrait .cat.hidden, html.tab.portrait .out-panel.hidden { width: 0; box-shadow: none }
+html.tab.portrait .cat.tb-drag, html.tab.portrait .out-panel.tb-drag { opacity: .22 }
+html.tab.portrait .pill { display: none }
+/* touch toolbar (board actions that otherwise need the keyboard) */
+.tb-bar { display: none; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50; gap: 4px; padding: 5px;
+  background: rgba(20,20,22,.88); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.6);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); touch-action: manipulation }
+html.tab .tb-bar.on { display: flex }
+.tb-bar .tb-b { min-width: 44px; height: 40px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05);
+  color: rgba(255,255,255,.75); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; cursor: pointer }
+.tb-bar .tb-b i { font-style: normal; font-size: 16px }
+.tb-bar .tb-b:active { background: rgba(120,180,255,.25) }
+.tb-bar .tb-sep { width: 1px; background: rgba(255,255,255,.1); margin: 4px 2px }
+.tb-bar .tb-b.tb-min { min-width: 30px }
+.tb-bar.mini .tb-b:not(.tb-min), .tb-bar.mini .tb-sep { display: none }
+/* first-launch proposal */
+.tb-ask { position: fixed; inset: 0; z-index: 5000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif }
+.tb-ask-box { width: min(440px, 90vw); background: #161618; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 20px; color: #ddd; box-shadow: 0 20px 60px rgba(0,0,0,.7) }
+.tb-ask-box h3 { font-size: 17px; font-weight: 600; margin-bottom: 8px; color: #fff }
+.tb-ask-box p { font-size: 14px; line-height: 1.45; color: rgba(255,255,255,.7); margin-bottom: 6px }
+.tb-ask-box ul { font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.6); margin: 6px 0 14px 18px }
+.tb-ask-btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap }
+.tb-ask-btns button { min-height: 44px; padding: 0 16px; border-radius: 9px; font-size: 14px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: #ddd; cursor: pointer }
+.tb-ask-btns button.ok { background: rgba(120,180,255,.2); border-color: rgba(120,180,255,.5); color: #cfe2ff }
+/* portrait: compact toolbar (icons), right-aligned, above the drawers */
+html.tab.portrait .tb-bar { left: auto; right: 10px; transform: none; z-index: 70 }
+html.tab.portrait .tb-bar .tb-b span { display: none }
+html.tab.portrait .tb-bar .tb-b i { font-size: 19px }
+

@@ -1,0 +1,172 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟫 CSS 4b — CATALOGUE VIEW (v43): grid/list switch, tile-size slider, single preview, selection, toast
+ * ════════════════════════════════════════════════════════════════════════════ */
+.cat-view {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+  flex-shrink: 0
+}
+
+.cv-btn {
+  width: 18px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .04);
+  color: rgba(255, 255, 255, .45);
+  font-size: calc(10px * var(--ts, 1));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0
+}
+
+.cv-btn:hover {
+  background: rgba(255, 255, 255, .1);
+  color: #fff
+}
+
+.cv-btn.on {
+  background: rgba(120, 180, 255, .12);
+  border-color: rgba(120, 180, 255, .35);
+  color: rgba(120, 180, 255, .9)
+}
+
+.cat-view input[type=range] {
+  flex: 1;
+  min-width: 0;
+  height: 3px;
+  cursor: pointer
+}
+
+.cat-prev {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 6px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+  flex-shrink: 0;
+  background: #0e0e0e
+}
+
+.cat.list .cat-prev {
+  display: flex
+}
+
+.cat-prev canvas {
+  display: block;
+  aspect-ratio: 1;
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  background: #111;
+  border: 1px solid rgba(255, 255, 255, .08)
+}
+
+.cat-prev-name {
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.pi.sel {
+  border-color: rgba(255, 200, 60, .9);
+  box-shadow: 0 0 0 1px rgba(255, 200, 60, .45)
+}
+
+.cat.list .proc-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px
+}
+
+.cat.list .pi {
+  aspect-ratio: auto;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  border-radius: 3px;
+  border-width: 1px
+}
+
+.cat.list .pi canvas {
+  display: none
+}
+
+.cat.list .pi .pnm {
+  position: static;
+  background: none;
+  flex: 1;
+  font-size: calc(9px * var(--ts, 1));
+  padding: 0 6px;
+  color: rgba(255, 255, 255, .55)
+}
+
+.cat.list .pi.sel .pnm,
+.cat.list .pi:hover .pnm {
+  color: #fff
+}
+
+.cat.list .pi-actions {
+  position: static;
+  padding-right: 2px
+}
+
+.kb-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  background: rgba(20, 20, 20, .92);
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: calc(10px * var(--ts, 1));
+  color: rgba(255, 255, 255, .85);
+  z-index: 3000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s
+}
+
+.kb-toast.on {
+  opacity: 1
+}
+
+
+/* Board background colour, shared with the editors' work surfaces (updated by the BG colour picker). */
+:root {
+  --ts: 1;  /* text scale (A- / A+ in the top bar) */
+  --board-bg: #080808;
+  --unused-bg: #161616  /* pasteboard of the editor workspace = the panel colour, so only the frame shows as a shape */
+}
+
+.pc-btn {
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .05);
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .55);
+  cursor: pointer;
+  white-space: nowrap
+}
+
+.pc-btn:hover {
+  background: rgba(255, 255, 255, .12);
+  color: #fff
+}
+
+#pc-row {
+  flex-wrap: wrap
+}
+

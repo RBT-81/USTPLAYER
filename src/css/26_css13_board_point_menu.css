@@ -1,0 +1,259 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🧭 CSS 13 — BOARD POINT MENU (right-click / long press on a point or on the board)  (v90)
+ * ════════════════════════════════════════════════════════════════════════════ */
+#pt-menu { position: fixed; z-index: 2100; min-width: 230px; max-width: 320px; max-height: calc(100vh - 16px); overflow-y: auto; background: #181818;
+  border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 4px; box-shadow: 0 12px 34px rgba(0,0,0,.75); font-family: system-ui, sans-serif;
+  font-size: max(11px, calc(9.5px * var(--ts, 1))); color: rgba(255,255,255,.75); user-select: none }
+#pt-menu .pm-head { padding: 6px 9px 7px; font-weight: 600; color: rgba(255,255,255,.9); border-bottom: 1px solid rgba(255,255,255,.08); margin-bottom: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#pt-menu .pm-head small { font-weight: 400; color: rgba(255,255,255,.4); margin-left: 4px }
+#pt-menu .pm-sec { padding: 6px 9px 2px; font-size: .8em; text-transform: uppercase; letter-spacing: .06em; color: rgba(120,220,200,.55) }
+#pt-menu .pm-it { display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-radius: 4px; cursor: pointer; white-space: nowrap }
+#pt-menu .pm-it:hover { background: rgba(255,255,255,.08) }
+#pt-menu .pm-it.dis { opacity: .35; pointer-events: none }
+#pt-menu .pm-it.danger { color: rgba(255,120,110,.9) }
+#pt-menu .pm-it .pm-ic { width: 1.2em; text-align: center; color: rgba(255,255,255,.45); flex-shrink: 0 }
+#pt-menu .pm-it .pm-k { margin-left: auto; color: rgba(255,255,255,.3); font-size: .85em; padding-left: 12px }
+#pt-menu .pm-it.on .pm-ic { color: rgba(120,220,200,.95) }
+#pt-menu .pm-it.on { color: rgba(190,250,235,.95) }
+#pt-menu .pm-n { margin-left: auto; display: flex; align-items: center; gap: 2px }
+#pt-menu .pm-n b { min-width: 1.6em; text-align: center; color: rgba(255,200,60,.9) }
+#pt-menu .pm-n span { width: 1.5em; height: 1.5em; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); cursor: pointer }
+#pt-menu .pm-n span:hover { background: rgba(255,255,255,.12) }
+#pt-menu .pm-row { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px 9px 5px }
+#pt-menu .pm-row span { padding: 3px 7px; border-radius: 4px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); cursor: pointer }
+#pt-menu .pm-row span:hover { background: rgba(255,255,255,.12) }
+#pt-menu .pm-row span.on { border-color: rgba(255,200,60,.5); color: rgba(255,215,120,.95) }
+#pt-menu hr { border: 0; border-top: 1px solid rgba(255,255,255,.07); margin: 3px 4px }
+html.tab #pt-menu { font-size: 14px; min-width: 280px }
+html.tab #pt-menu .pm-it { padding: 10px 12px }
+html.tab #pt-menu .pm-n span { width: 2em; height: 2em }
+
+/* v92 — layout buttons, drawn figures, figure shape on the board */
+.lay-grid { display: flex; flex-wrap: wrap; gap: 2px; margin: 3px 0 2px }
+.lay-grid .bbtn.on:not(.grd):not(.rnd) { background: rgba(255,200,60,.1); border-color: rgba(255,200,60,.4); color: rgba(255,215,120,.95) }
+.fig-opts { display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: center; margin-top: 2px; font-size: max(8px, calc(7px * var(--ts, 1))); color: rgba(255,255,255,.45) }
+.fig-opts label { display: flex; align-items: center; gap: 2px; cursor: pointer }
+.fig-opts[hidden], .grid-ctl[hidden] { display: none !important }
+svg.fig-meta { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; overflow: visible }
+svg.fig-meta path { fill: none; stroke-linejoin: round; stroke-linecap: round }
+svg.fig-meta .fm-glow { stroke: rgba(255,200,60,.06) }
+svg.fig-meta .fm-line { stroke: rgba(255,200,60,.38) }
+#meta-layer.vis ~ svg.fig-meta .fm-line, .board:hover svg.fig-meta .fm-line { stroke: rgba(255,200,60,.55) }
+svg.fig-draw { position: absolute; left: 0; top: 0; z-index: 40; cursor: crosshair; touch-action: none; background: rgba(255,200,60,.025) }
+svg.fig-draw path { fill: none; stroke-linejoin: round; stroke-linecap: round }
+svg.fig-draw .fd-raw { stroke: rgba(255,255,255,.45) }
+svg.fig-draw .fd-path { stroke: rgba(255,200,60,.9) }
+svg.fig-draw .fd-h { stroke: rgba(120,200,255,.6) }
+svg.fig-draw .fd-hd { fill: rgba(120,200,255,.95); cursor: move }
+svg.fig-draw .fd-n { fill: #111; stroke: rgba(255,215,120,.95); cursor: move }
+svg.fig-draw .fd-n.first { fill: rgba(255,200,60,.6) }
+.fig-draw-bar { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 55; display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  background: rgba(20,20,22,.92); border: 1px solid rgba(255,200,60,.35); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.6);
+  font: 12px system-ui, sans-serif; color: rgba(255,255,255,.75); white-space: nowrap }
+.fig-draw-bar .fdb-t { color: rgba(255,215,120,.95) }
+.fig-draw-bar label { display: flex; align-items: center; gap: 4px }
+.fig-draw-bar input[type=range] { width: 90px }
+.fig-draw-bar .fdb-b { padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.05); cursor: pointer }
+.fig-draw-bar .fdb-b:hover { background: rgba(255,255,255,.12) }
+.fig-draw-bar .fdb-b.ok { border-color: rgba(255,200,60,.5); color: rgba(255,215,120,.95) }
+html.tab .fig-draw-bar { font-size: 14px; gap: 10px; padding: 8px 12px }
+html.tab .fig-draw-bar .fdb-b { padding: 8px 12px }
+html.tab .lay-grid .bbtn { padding: 6px 8px }
+
+/* v93 — Edit panel hierarchy: Points | Point sélectionné | Master FX ; sections ; layout row ; Vue toggles */
+.ed-sec { display: flex; align-items: center; gap: 4px; margin: 6px 0 1px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.05);
+  font-size: max(8px, calc(6.5px * var(--ts, 1))); text-transform: uppercase; letter-spacing: .06em; color: rgba(255,200,60,.5) }
+.col-title + .ed-sec { border-top: 0; margin-top: 0; padding-top: 0 }
+.lay-row { flex-wrap: wrap; gap: 3px }
+.lay-row select { flex: 1 1 90px; min-width: 80px; max-width: 170px; background: #151515; color: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 3px; font-size: max(9px, calc(7.5px * var(--ts, 1))); padding: 2px 3px }
+.lay-row select.on { border-color: rgba(255,200,60,.45); color: rgba(255,215,120,.95); background: rgba(255,200,60,.07) }
+.em-btn.vtog.on { background: rgba(255,200,60,.12); border-color: rgba(255,200,60,.4); color: rgba(255,215,120,.95) }
+.fig-row[hidden] { display: none !important }
+
+/* v94 — auto point mode: the drag ghost announces a new point */
+#ghost.auto-new { outline: 2px dashed rgba(120,220,160,.85); outline-offset: 3px }
+#ghost.auto-new::after { content: '+ point'; position: absolute; left: 50%; top: 100%; transform: translate(-50%, 6px); font: 600 10px system-ui, sans-serif;
+  color: rgba(150,240,180,.95); background: rgba(10,30,18,.85); border: 1px solid rgba(120,220,160,.4); border-radius: 4px; padding: 1px 5px; white-space: nowrap }
+
+.em-btn.em-danger { color: rgba(255,130,120,.75) }
+.em-btn.em-danger:hover { background: rgba(255,90,80,.12); border-color: rgba(255,90,80,.35) }
+
+#cat.file-over { outline: 2px dashed rgba(120,180,255,.7); outline-offset: -4px }
+
+/* v98 — planes column, sign blend, timeline */
+.bot-body { grid-template-columns: .8fr 1.15fr 1fr .85fr }
+.bot-body > .bot-col:nth-child(3) { order: 4 }
+.bot-body > .bot-col:nth-child(4) { order: 3 }
+.pl-list { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px; max-height: 150px; overflow-y: auto }
+.pl-row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.025);
+  cursor: pointer; font-size: max(9px, calc(7.5px * var(--ts, 1))); color: rgba(255,255,255,.6) }
+.pl-row:hover { background: rgba(255,255,255,.06) }
+.pl-row.on { border-color: rgba(255,200,60,.5); background: rgba(255,200,60,.08); color: rgba(255,220,140,.95) }
+.pl-row.off .pl-nm { opacity: .4; text-decoration: line-through }
+.pl-row .pl-eye { width: 1.2em; text-align: center; color: rgba(255,255,255,.5) }
+.pl-row .pl-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pl-row .pl-inf { color: rgba(255,255,255,.3); font-size: .9em; white-space: nowrap }
+.fig-row select#pl-blend, .fig-row select#sl-blend { flex: 0 1 160px }
+canvas.pl-layer { position: absolute; left: 0; top: 0; pointer-events: none }
+/* timeline */
+.tl-body { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; font-family: system-ui, sans-serif }
+.tl-body[hidden] { display: none !important }
+.tl-bar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,.06); flex-shrink: 0 }
+.tl-bar select { background: #151515; color: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.1); border-radius: 3px; font-size: max(9px, calc(7.5px * var(--ts, 1))); padding: 1px 2px }
+.tl-info { margin-left: auto; font-size: max(9px, calc(7.5px * var(--ts, 1))); color: rgba(255,255,255,.35) }
+.tl-scroll { flex: 1; overflow: auto; min-height: 0 }
+.tl-grid { position: relative; padding-bottom: 6px }
+.tl-row { display: flex; align-items: stretch; min-height: 34px; border-bottom: 1px solid rgba(255,255,255,.04) }
+.tl-row.tl-ruler { min-height: 16px; position: sticky; top: 0; background: #0e0e0e; z-index: 3 }
+.tl-row.tl-tbx { min-height: 40px }
+.tl-lab { width: 90px; flex-shrink: 0; position: sticky; left: 0; z-index: 2; background: #0e0e0e; padding: 4px 8px; font-size: max(8px, calc(7px * var(--ts, 1)));
+  text-transform: uppercase; letter-spacing: .05em; color: rgba(255,255,255,.35); display: flex; align-items: center; border-right: 1px solid rgba(255,255,255,.06) }
+.tl-lane { position: relative; flex-shrink: 0 }
+.tl-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255,255,255,.05); font-size: 9px; color: rgba(255,255,255,.3); padding-left: 2px }
+.tl-tick.major { border-left-color: rgba(255,255,255,.14) }
+.tl-blk, .tl-cell { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; justify-content: center;
+  padding: 0 6px; font-size: max(9px, calc(7.5px * var(--ts, 1))); white-space: nowrap; user-select: none }
+.tl-blk { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.7) }
+.tl-blk:hover { background: rgba(255,255,255,.1) }
+.tl-blk.on { background: rgba(255,200,60,.14); border-color: rgba(255,200,60,.6); color: rgba(255,225,150,.95) }
+.tl-blk.next { border-color: rgba(120,220,200,.7); animation: tbxBlink .5s steps(2) infinite }
+.tl-blk .tl-nm { overflow: hidden; text-overflow: ellipsis; font-weight: 600 }
+.tl-blk .tl-d { color: rgba(255,255,255,.35); font-size: .85em }
+.tl-blk .tl-prog { position: absolute; left: 0; bottom: 0; height: 2px; background: rgba(255,200,60,.8); width: 0 }
+.tl-blk .tl-rs { position: absolute; right: 0; top: 0; bottom: 0; width: 7px; cursor: ew-resize; background: linear-gradient(90deg, transparent, rgba(255,255,255,.12)) }
+.tl-cell { background: rgba(120,180,255,.05); border: 1px solid rgba(120,180,255,.12); color: rgba(255,255,255,.55) }
+.tl-cell:hover { background: rgba(120,180,255,.1) }
+.tl-cell.on { border-color: rgba(255,200,60,.55); background: rgba(255,200,60,.08) }
+.tl-cell.off { opacity: .4 }
+.tl-cell .tl-pn { color: rgba(170,210,255,.8); overflow: hidden; text-overflow: ellipsis }
+.tl-cell .tl-sg { color: rgba(255,255,255,.4); overflow: hidden; text-overflow: ellipsis; font-size: .9em }
+.tl-head { position: absolute; top: -18px; bottom: -400px; width: 0; border-left: 1px solid rgba(255,200,60,.35); pointer-events: none; z-index: 4 }
+.tl-head.run { border-left: 2px solid rgba(255,200,60,.9) }
+html.tab .tl-row { min-height: 46px }
+html.tab .tl-blk .tl-rs { width: 14px }
+
+/* v99 — outputs */
+.out-row { display: flex; align-items: center; gap: 4px; margin: 2px 0; flex-wrap: wrap }
+.out-row .out-nm { flex: 1; min-width: 50px; font-size: max(9px, calc(8px * var(--ts, 1))); color: rgba(255,255,255,.75); cursor: text }
+.out-row .out-kind { font-size: max(8px, calc(7px * var(--ts, 1))); color: rgba(255,255,255,.35) }
+.out-row .out-kind-sel { background: #151515; color: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.1); border-radius: 3px; font-size: max(8px, calc(7px * var(--ts, 1))); max-width: 110px }
+.out-row .out-btn { margin: 0; padding: 2px 6px }
+.out-row .out-addr { width: 90px }
+.out-row .out-del { cursor: pointer; color: rgba(255,130,120,.7); padding: 0 3px }
+.oc-row { flex-wrap: wrap }
+.oc-list { display: flex; flex-wrap: wrap; gap: 3px; align-items: center }
+.oc { padding: 1px 6px; border-radius: 9px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255,255,255,.45); cursor: pointer; white-space: nowrap }
+.oc.on { border-color: rgba(120,200,255,.6); background: rgba(120,200,255,.12); color: rgba(180,225,255,.95) }
+.oc.inh { border-style: dashed }
+.oc-inh { font-size: max(8px, calc(7px * var(--ts, 1))); color: rgba(255,255,255,.3) }
+.out-tag { position: absolute; left: 2px; bottom: 1px; line-height: 1; color: rgba(140,200,255,.7); pointer-events: none; font-family: system-ui, sans-serif; white-space: nowrap }
+.out-tag.own { color: rgba(170,220,255,.95) }
+
+#oa.pt-picking, #oa.pt-picking * { cursor: crosshair !important }
+/* v101 — FX column */
+.fx-views, .fx-lvs { display: inline-flex; gap: 2px; margin-left: 6px }
+.fx-lvs { margin: 2px 0 3px }
+.fx-views b, .fx-lvs b { font-weight: 400; padding: 1px 6px; border-radius: 3px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); cursor: pointer;
+  font-size: max(8px, calc(7px * var(--ts, 1))); color: rgba(255,255,255,.45); text-transform: none; letter-spacing: 0 }
+.fx-views b.on, .fx-lvs b.on { border-color: rgba(200,140,255,.55); background: rgba(200,140,255,.12); color: rgba(225,195,255,.95) }
+.fx-chain { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 }
+.fx-card { border: 1px solid rgba(255,255,255,.08); border-radius: 5px; background: rgba(255,255,255,.025) }
+.fx-card.sel { border-color: rgba(200,140,255,.45) }
+.fx-card.off { opacity: .5 }
+.fx-h { display: flex; align-items: center; gap: 4px; padding: 3px 5px; font-size: max(8px, calc(7.5px * var(--ts, 1))) }
+.fx-h .fx-on { cursor: pointer; color: rgba(200,140,255,.9) }
+.fx-h .fx-nm { flex: 1; min-width: 40px; background: transparent; border: 0; color: rgba(255,255,255,.85); font: inherit; padding: 0 }
+.fx-h .fx-ty { color: rgba(255,255,255,.3) }
+.fx-h .fx-sh { color: rgba(255,200,60,.8); border: 1px solid rgba(255,200,60,.3); border-radius: 7px; padding: 0 4px }
+.fx-h .fx-b { cursor: pointer; color: rgba(255,255,255,.4); padding: 0 2px }
+.fx-h .fx-b:hover { color: rgba(255,255,255,.9) }
+.fx-h .fx-x { color: rgba(255,130,120,.7) }
+.fx-body { padding: 0 6px 4px; display: flex; flex-direction: column; gap: 2px }
+.fx-pr { display: flex; align-items: center; gap: 3px }
+.fx-pr .sl { min-width: 62px }
+.fx-pr input[type=range] { flex: 1; min-width: 40px; height: 3px }
+.fx-pr .ev { min-width: 30px }
+.fx-pr .fx-op { background: #151515; color: rgba(255,255,255,.45); border: 1px solid rgba(255,255,255,.1); border-radius: 3px; font-size: 9px; max-width: 56px }
+.fx-pr .fx-op.on { color: rgba(255,200,60,.95); border-color: rgba(255,200,60,.4) }
+.fx-pr .fx-enum { flex: 1; background: #151515; color: rgba(255,255,255,.8); border: 1px solid rgba(255,255,255,.12); border-radius: 3px; font-size: 10px; min-width: 0 }
+.fx-pr .fx-amt { max-width: 44px; flex: 0 0 44px }
+#fx-add { flex: 0 1 200px; background: #151515; color: rgba(255,255,255,.75); border: 1px solid rgba(200,140,255,.3); border-radius: 3px; font-size: max(9px, calc(7.5px * var(--ts, 1))) }
+.fx-nodes { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 }
+.fx-flow { display: flex; align-items: center; flex-wrap: wrap; gap: 0; row-gap: 6px; min-height: 34px }
+.fx-nd { position: relative; display: inline-flex; flex-direction: column; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(200,140,255,.35); background: rgba(200,140,255,.08);
+  color: rgba(235,215,255,.92); font-size: max(8px, calc(7.5px * var(--ts, 1))); cursor: grab; user-select: none; white-space: nowrap; touch-action: none }
+.fx-nd small { color: rgba(255,255,255,.35); font-size: .85em }
+.fx-nd.sel { border-color: rgba(255,200,60,.7); box-shadow: 0 0 0 1px rgba(255,200,60,.3) }
+.fx-nd.off { opacity: .45; text-decoration: line-through }
+.fx-nd.io { border-style: dashed; border-color: rgba(255,255,255,.2); background: transparent; color: rgba(255,255,255,.45); cursor: default }
+.fx-nd.bank { border-color: rgba(255,255,255,.15); background: rgba(255,255,255,.03); color: rgba(255,255,255,.6) }
+.fx-wire { width: 14px; height: 2px; background: rgba(200,140,255,.45); flex-shrink: 0; position: relative; cursor: context-menu }
+.fx-wire::before { content: ''; position: absolute; left: -2px; right: -2px; top: -7px; bottom: -7px }
+.fx-wire:hover, .fx-wire.hot { background: rgba(255,200,60,.95); height: 4px; box-shadow: 0 0 6px rgba(255,200,60,.6) }
+.fx-wire.hot { width: 28px }
+.fx-bank { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,.08) }
+.fx-bk-t { font-size: max(8px, calc(7px * var(--ts, 1))); color: rgba(255,255,255,.3); width: 100% }
+html.tab .fx-h { padding: 6px }
+html.tab .fx-nd { padding: 8px 12px }
+/* children of an Edit column never shrink (the column scrolls instead; the planes list was squashed to 1 px) */
+.bot-col > * { flex-shrink: 0 }
+
+/* v102 — pipette */
+.pip-btn { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: 2px; border-radius: 3px; flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: rgba(255,255,255,.55); cursor: pointer; vertical-align: middle }
+.pip-btn:hover { color: rgba(255,255,255,.95); background: rgba(255,255,255,.12) }
+html.pip-on, html.pip-on * { cursor: crosshair !important }
+html.tab .pip-btn { width: 26px; height: 26px }
+html.tab .pip-btn svg { width: 15px; height: 15px }
+
+/* v104 — moving FX between levels */
+.fx-lvs b.drop { border-color: rgba(255,200,60,.8); background: rgba(255,200,60,.2); color: #fff }
+.fx-h { cursor: grab }
+.fx-h { cursor: grab }
+.fx-h .fx-grip { cursor: grab; color: rgba(255,255,255,.3); padding: 0 2px 0 0; user-select: none }
+.fx-h .fx-grip:hover { color: rgba(200,140,255,.9) }
+.fx-card.fx-dragging { opacity: .35 }
+.fx-ins { height: 0; border-top: 2px solid rgba(200,140,255,.9); margin: -1px 2px; border-radius: 2px; pointer-events: none }
+body.fx-reordering, body.fx-reordering * { cursor: grabbing !important }
+.fx-drag-gh { position: fixed; z-index: 3000; pointer-events: none; padding: 3px 8px; border-radius: 5px; background: rgba(200,140,255,.25); border: 1px solid rgba(200,140,255,.6);
+  color: #fff; font: 11px system-ui, sans-serif; white-space: nowrap }
+
+/* v105 — USTc plane */
+.pl-row.uc { border-color: rgba(120,220,160,.25) }
+.pl-row.uc.on { border-color: rgba(120,220,160,.6); background: rgba(120,220,160,.08); color: rgba(190,250,215,.95) }
+.pl-uc { font-size: .9em }
+.bbtn.dis { opacity: .4 }
+.lang-sel{display:flex;gap:2px;margin-left:6px}.lang-sel .tu{min-width:22px;text-align:center;cursor:pointer}
+#pv-fx { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none }
+#oa.pv-on { outline: 3px solid rgba(80,220,120,.75); outline-offset: 4px }
+#pv-badge { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 45; padding: 3px 10px; border-radius: 10px; background: rgba(20,60,30,.85); border: 1px solid rgba(80,220,120,.6); color: #9ff0b5; font-size: 11px; pointer-events: none; white-space: nowrap }
+.pv-strip { display: flex; align-items: center; gap: 4px; margin-left: 6px }
+.pv-sep { width: 1px; height: 16px; background: rgba(255,255,255,.12); margin: 0 4px }
+.pvb { padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.7); font-size: 11px; cursor: pointer; user-select: none; white-space: nowrap }
+.pvb:hover { border-color: rgba(255,255,255,.3) }
+.pvb.on { background: rgba(255,200,60,.15); border-color: rgba(255,200,60,.6); color: #ffd36b }
+.pvb.pv.on { background: rgba(80,220,120,.18); border-color: rgba(80,220,120,.7); color: #9ff0b5 }
+.pvb.go { border-color: rgba(255,90,70,.5); color: #ff9b8a }
+.pvb.go:not(.dim):hover { background: rgba(255,90,70,.18) }
+.pvb.dim { opacity: .35; pointer-events: none }
+.pv-dur { width: 38px; background: #151515; color: rgba(255,255,255,.85); border: 1px solid rgba(255,255,255,.14); border-radius: 3px; font-size: 11px; padding: 1px 3px }
+.pv-u { font-size: 10px; color: rgba(255,255,255,.4) }
+.rec-row { display: flex; align-items: center; gap: 4px; margin: 3px 0 }
+.rec-row select { flex: 1; min-width: 0; background: #151515; color: rgba(255,255,255,.85); border: 1px solid rgba(255,255,255,.12); border-radius: 3px; font-size: 10px; padding: 1px 2px }
+.rec-l { width: 48px; flex-shrink: 0; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.4) }
+.rec-i { font-size: 10px; color: rgba(255,255,255,.5); white-space: nowrap; display: flex; align-items: center; gap: 2px }
+.rec-dir { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 !important }
+.rec-x { cursor: pointer; color: rgba(255,255,255,.5); padding: 0 4px }
+.rec-btn { flex: 1; text-align: center; font-weight: 600; color: #ff8a7a !important; border-color: rgba(255,90,70,.5) !important; margin: 0 !important }
+.rec-btn.on { background: rgba(255,50,40,.85) !important; color: #fff !important; animation: recBlink 1s steps(2) infinite }
+.rec-btn.dim, #rec-conv.dim { opacity: .4; pointer-events: none }
+@keyframes recBlink { 50% { background: rgba(160,20,15,.85) } }
+.pill.rec-pill { background: rgba(255,50,40,.85); color: #fff; border-color: rgba(255,90,70,.9); cursor: pointer }
+canvas.pl-bglayer { position: absolute; left: 0; top: 0; pointer-events: none }
+.pl-row.pl-isbg { box-shadow: inset 3px 0 0 rgba(110,168,255,.75) }
+#bg-ed .sr .sl, #bg-ed .fig-row .sl { min-width: 78px }
+#bg-ed select { flex: 1; min-width: 0 }

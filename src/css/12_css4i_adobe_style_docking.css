@@ -1,0 +1,218 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟧 CSS 4i — ADOBE-STYLE DOCKING (v43): grips, drop zones, splitters, edge handles
+ * ════════════════════════════════════════════════════════════════════════════ */
+.cat,
+.out-panel,
+.bot {
+  position: relative
+}
+
+.splitter {
+  position: absolute;
+  z-index: 6;
+  background: transparent;
+  transition: background .12s
+}
+
+.splitter:hover,
+.splitter.drag {
+  background: rgba(45, 140, 235, .75)
+}
+
+.cat>.splitter {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 5px;
+  cursor: col-resize
+}
+
+.cat.side-right>.splitter {
+  right: auto;
+  left: 0
+}
+
+.out-panel>.splitter {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  cursor: col-resize
+}
+
+.out-panel.side-left>.splitter {
+  left: auto;
+  right: 0
+}
+
+.bot>.splitter {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 5px;
+  cursor: row-resize
+}
+
+.fwin .splitter {
+  display: none
+}
+
+.cat.side-right {
+  border-right: none;
+  border-left: 1px solid rgba(255, 255, 255, .08)
+}
+
+.out-panel.side-left {
+  border-left: none;
+  border-right: 1px solid rgba(255, 255, 255, .08)
+}
+
+body.resizing-x,
+body.resizing-x * {
+  cursor: col-resize !important;
+  user-select: none !important
+}
+
+body.resizing-y,
+body.resizing-y * {
+  cursor: row-resize !important;
+  user-select: none !important
+}
+
+body.resizing-x .cat,
+body.resizing-x .out-panel,
+body.resizing-y .bot {
+  transition: none !important
+}
+
+.win-grip {
+  font-size: calc(11px * var(--ts, 1));
+  line-height: 1;
+  color: rgba(255, 255, 255, .35);
+  padding: 2px 3px;
+  cursor: grab;
+  flex-shrink: 0;
+  letter-spacing: -1px
+}
+
+.win-grip:hover {
+  color: #fff
+}
+
+.fwin .win-grip.in-panel {
+  display: none
+}
+
+.fwin.dragging {
+  opacity: .88
+}
+
+.fwin-rs {
+  position: absolute;
+  z-index: 7
+}
+
+.rs-n,
+.rs-s {
+  left: 8px;
+  right: 8px;
+  height: 6px;
+  cursor: ns-resize
+}
+
+.rs-n {
+  top: 0
+}
+
+.rs-s {
+  bottom: 0
+}
+
+.rs-e,
+.rs-w {
+  top: 8px;
+  bottom: 8px;
+  width: 6px;
+  cursor: ew-resize
+}
+
+.rs-e {
+  right: 0
+}
+
+.rs-w {
+  left: 0
+}
+
+.rs-ne,
+.rs-nw,
+.rs-se,
+.rs-sw {
+  width: 12px;
+  height: 12px
+}
+
+.rs-ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize
+}
+
+.rs-sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize
+}
+
+.rs-nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize
+}
+
+.rs-se {
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize
+}
+
+.dock-hint {
+  position: fixed;
+  z-index: 3400;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border: 2px solid rgba(45, 140, 235, .95);
+  background: rgba(45, 140, 235, .2);
+  color: #fff;
+  font-size: 12px
+}
+
+.tab-cat.right {
+  left: auto;
+  right: 0;
+  border-radius: 4px 0 0 4px;
+  border-left: 1px solid rgba(255, 255, 255, .08);
+  border-right: none
+}
+
+.tab-out.left {
+  right: auto;
+  left: 0;
+  border-radius: 0 4px 4px 0;
+  border-right: 1px solid rgba(255, 255, 255, .08);
+  border-left: none
+}
+
+.tab-out.stack2 {
+  top: calc(50% + 48px)
+}
+
+.tab-cat.right span,
+.tab-out.left span {
+  display: inline-block;
+  transform: scaleX(-1)
+}
+
+

@@ -1,0 +1,60 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟫 CSS 4l — USTa EXPORT (v44): format, size, background, range, progress
+ * ════════════════════════════════════════════════════════════════════════════ */
+.ae-sel {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 5px;
+  padding: 3px 5px;
+  font-size: calc(10px * var(--ts, 1));
+  color: rgba(255, 255, 255, .85);
+  outline: none
+}
+
+.ae-exp-go {
+  text-align: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: calc(11px * var(--ts, 1));
+  color: #fff;
+  background: rgba(45, 140, 235, .28);
+  border: 1px solid rgba(45, 140, 235, .65)
+}
+
+.ae-exp-go:hover {
+  background: rgba(45, 140, 235, .45)
+}
+
+.ae-exp-go.busy {
+  opacity: .45;
+  cursor: default
+}
+
+.ae-exp-prog {
+  align-items: center;
+  gap: 6px;
+  font-size: calc(10px * var(--ts, 1));
+  color: rgba(255, 255, 255, .7);
+  flex-wrap: wrap
+}
+
+.ae-exp-barbox {
+  flex: 1 1 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, .1);
+  border-radius: 3px;
+  overflow: hidden
+}
+
+.ae-exp-barbox i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: rgba(45, 140, 235, .9);
+  transition: width .1s
+}
+
+

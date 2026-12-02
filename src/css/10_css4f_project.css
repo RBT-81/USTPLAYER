@@ -1,0 +1,31 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟧 CSS 4f — PROJECT (v43): the 'previous session found' bar
+ * ════════════════════════════════════════════════════════════════════════════ */
+.proj-offer {
+  position: fixed;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1a1a1a;
+  border: 1px solid rgba(120, 180, 255, .5);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: calc(12px * var(--ts, 1));
+  color: rgba(255, 255, 255, .88);
+  z-index: 3200;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .8)
+}
+
+
+.board.tool-move .pt-frame,
+.board.tool-move .pt-dot {
+  cursor: move
+}
+
+.z-btn.dim {
+  opacity: .35
+}
+

@@ -1,0 +1,87 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟧 CSS 4e — DIALOGS (v43): in-page replacement of prompt() / confirm() / alert(). They never block the animation loop.
+ * ════════════════════════════════════════════════════════════════════════════ */
+.ui-dlg-ov {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  z-index: 3500;
+  display: flex;
+  align-items: center;
+  justify-content: center
+}
+
+.ui-dlg {
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 10px;
+  padding: 14px 16px 12px;
+  min-width: 280px;
+  max-width: min(440px, 92vw);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .9);
+  color: rgba(255, 255, 255, .88)
+}
+
+.ui-dlg-msg {
+  font-size: calc(12px * var(--ts, 1));
+  line-height: 1.45;
+  margin-bottom: 10px
+}
+
+.ui-dlg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px
+}
+
+.ui-dlg-row label {
+  font-size: calc(11px * var(--ts, 1));
+  color: rgba(255, 255, 255, .6);
+  min-width: 64px
+}
+
+.ui-dlg-row input {
+  flex: 1;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: calc(12px * var(--ts, 1));
+  color: #fff;
+  outline: none
+}
+
+.ui-dlg-row input:focus {
+  border-color: rgba(120, 180, 255, .7)
+}
+
+.ui-dlg-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px
+}
+
+.ui-dlg-btn {
+  padding: 5px 14px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .06);
+  font-size: calc(11px * var(--ts, 1));
+  color: rgba(255, 255, 255, .8);
+  cursor: pointer
+}
+
+.ui-dlg-btn:hover {
+  background: rgba(255, 255, 255, .14);
+  color: #fff
+}
+
+.ui-dlg-btn.ok {
+  background: rgba(80, 160, 255, .22);
+  border-color: rgba(120, 180, 255, .6);
+  color: #fff
+}
+
+

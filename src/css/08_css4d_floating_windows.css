@@ -1,0 +1,87 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟧 CSS 4d — FLOATING WINDOWS (v43): a docked panel turned into a movable, resizable window (SECTION 13e)
+ * ════════════════════════════════════════════════════════════════════════════ */
+.fwin {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  min-height: 90px;
+  resize: none;  /* v43: resized by the eight edge / corner handles (.fwin-rs), see winEdgeResize */
+  overflow: hidden;
+  background: #111;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 8px;
+  box-shadow: 0 14px 50px rgba(0, 0, 0, .85);
+  z-index: 80
+}
+
+.fwin-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  background: #1b1b1b;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+  cursor: move;
+  flex-shrink: 0;
+  user-select: none
+}
+
+.fwin-title {
+  flex: 1;
+  font-size: calc(9px * var(--ts, 1));
+  font-weight: 600;
+  color: rgba(255, 255, 255, .75);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.fwin-body>#ke-part {
+  flex: 1;
+  min-height: 0
+}
+
+.fwin-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden
+}
+
+/* The docked panel keeps its own markup; in a window it just fills it (its docked size / hidden state is overridden). */
+.fwin-body>.cat,
+.fwin-body>.out-panel,
+.fwin-body>.bot,
+.fwin-body>.syn-part {
+  flex: 1 1 0 !important;
+  min-height: 0;
+  width: 100% !important;
+  height: auto !important;
+  border: none !important;
+  opacity: 1 !important;
+  transition: none !important
+}
+
+.win-ico {
+  font-size: calc(11px * var(--ts, 1));
+  line-height: 1;
+  color: rgba(255, 255, 255, .45);
+  padding: 2px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+  flex-shrink: 0
+}
+
+.win-ico:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .12)
+}
+
+.fwin .win-ico.in-panel {
+  display: none
+}
+
+

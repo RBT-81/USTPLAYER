@@ -1,0 +1,92 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟨 CSS 4c — STAGE TABS (v43): Board / editors. Docked editors fill the board area, floating ones sit over it.
+ * ════════════════════════════════════════════════════════════════════════════ */
+.stage-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 3px 6px 0;
+  background: #0d0d0d;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  flex-shrink: 0;
+  min-height: 24px;
+  overflow-x: auto;
+  overflow-y: hidden
+}
+
+.stab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 5px 5px 0 0;
+  white-space: nowrap;
+  max-width: 220px
+}
+
+.stab>span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis
+}
+
+.stab:hover {
+  color: rgba(255, 255, 255, .65)
+}
+
+.stab.on {
+  color: #fff;
+  background: #161616;
+  border-color: rgba(255, 255, 255, .1)
+}
+
+.stab.float {
+  border-color: rgba(255, 255, 255, .06);
+  border-style: dashed
+}
+
+.stab.float>span:first-child {
+  font-style: italic
+}
+
+.stab.off {
+  opacity: .5
+}
+
+.stab-btn {
+  font-size: calc(10px * var(--ts, 1));
+  line-height: 1;
+  color: rgba(255, 255, 255, .45);
+  padding: 1px 3px;
+  border-radius: 2px
+}
+
+.stab-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .14)
+}
+
+.syn-panel.max {
+  border-radius: 0;
+  border: none;
+  box-shadow: none
+}
+
+.anim-editor-overlay.float {
+  background: none;
+  pointer-events: none
+}
+
+.anim-editor-overlay.float .anim-editor {
+  pointer-events: all
+}
+
+.anim-editor-overlay.float .ae-title {
+  cursor: move
+}
+
+

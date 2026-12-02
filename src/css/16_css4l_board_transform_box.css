@@ -1,0 +1,108 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟧 CSS 4l — BOARD TRANSFORM BOX (v44): corner handles = scale, round handle = rotate, body = move. Sizes are divided by the zoom
+ * (--xfs = 1 / zoom) so that handles stay the same size on screen.
+ * ════════════════════════════════════════════════════════════════════════════ */
+.xf {
+  position: absolute;
+  display: none;
+  z-index: 5;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: calc(1px * var(--xfs, 1)) solid rgba(45, 140, 235, .95)
+}
+
+.xf.body {
+  pointer-events: all;
+  cursor: move
+}
+
+.xf-h {
+  position: absolute;
+  width: calc(10px * var(--xfs, 1));
+  height: calc(10px * var(--xfs, 1));
+  box-sizing: border-box;
+  background: #fff;
+  border: calc(1px * var(--xfs, 1)) solid #2d8ceb;
+  pointer-events: all
+}
+
+.xf-h[data-h=nw] {
+  left: calc(-5px * var(--xfs, 1));
+  top: calc(-5px * var(--xfs, 1))
+}
+
+.xf-h[data-h=ne] {
+  right: calc(-5px * var(--xfs, 1));
+  top: calc(-5px * var(--xfs, 1))
+}
+
+.xf-h[data-h=se] {
+  right: calc(-5px * var(--xfs, 1));
+  bottom: calc(-5px * var(--xfs, 1))
+}
+
+.xf-h[data-h=sw] {
+  left: calc(-5px * var(--xfs, 1));
+  bottom: calc(-5px * var(--xfs, 1))
+}
+
+.xf-rot {
+  position: absolute;
+  left: 50%;
+  top: calc(-30px * var(--xfs, 1));
+  width: calc(12px * var(--xfs, 1));
+  height: calc(12px * var(--xfs, 1));
+  margin-left: calc(-6px * var(--xfs, 1));
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #2d8ceb;
+  border: calc(1px * var(--xfs, 1)) solid #fff;
+  pointer-events: all;
+  cursor: grab
+}
+
+.xf-rot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: calc(1px * var(--xfs, 1));
+  height: calc(18px * var(--xfs, 1));
+  background: rgba(45, 140, 235, .95);
+  transform: translateX(-50%)
+}
+
+
+.synth-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50
+}
+
+/* v45: the embedded sign generator (new USTp editor). It fills the board area like a docked editor. */
+#u2-host{z-index:55}
+#u2-panel{max-height:none}
+#u2-panel.max{left:0!important;top:0!important;width:100%!important;height:100%!important}
+#u2-panel.max #u2-resize{display:none}
+#u2frame{flex:1;width:100%;border:0;background:#000;min-height:0}
+#u2-panel.drag #u2frame{pointer-events:none}
+.u2-msg{flex:1;font-size:calc(9px * var(--ts, 1));color:rgba(255,255,255,.5);align-self:center}
+.gen-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  z-index: 60;
+  background: #111
+}
+
+/* v46: SVG rendering of a generator sign, laid over its (invisible) canvas */
+.gen-svg {
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden
+}
+
+

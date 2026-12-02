@@ -1,0 +1,256 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟨 CSS 2 — TOP BAR
+ * App title, LIVE pill, active counter, tempo (TAP / BPM / unit), time signature, output info + zoom,
+ * panel toggle buttons and the board background colour.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 36px;
+  overflow: hidden
+}
+
+.app-title {
+  font-size: calc(11px * var(--ts, 1));
+  font-weight: 700;
+  color: rgba(255, 255, 255, .7);
+  white-space: nowrap
+}
+
+.pill {
+  font-size: calc(9px * var(--ts, 1));
+  padding: 2px 6px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  color: rgba(255, 255, 255, .45);
+  white-space: nowrap;
+  flex-shrink: 0
+}
+
+.pill.live {
+  border-color: rgba(80, 220, 120, .4);
+  color: rgba(80, 220, 120, .8)
+}
+
+.spacer {
+  flex: 1;
+  min-width: 4px
+}
+
+.tempo-bar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 5px;
+  padding: 2px 6px;
+  flex-shrink: 0
+}
+
+.tempo-lbl {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45);
+  text-transform: uppercase
+}
+
+.tempo-tap {
+  font-size: calc(8px * var(--ts, 1));
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: rgba(255, 160, 60, .1);
+  border: 1px solid rgba(255, 160, 60, .25);
+  color: rgba(255, 160, 60, .8);
+  cursor: pointer
+}
+
+.tempo-tap.flash {
+  background: rgba(255, 160, 60, .4)
+}
+
+.tempo-input {
+  width: 34px;
+  background: transparent;
+  border: none;
+  font-size: calc(11px * var(--ts, 1));
+  font-weight: 700;
+  color: rgba(255, 200, 60, .9);
+  text-align: center;
+  outline: none
+}
+
+.tu {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  padding: 1px 3px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  color: rgba(255, 255, 255, .45);
+  cursor: pointer
+}
+
+.tu.on {
+  background: rgba(255, 200, 60, .1);
+  border-color: rgba(255, 200, 60, .28);
+  color: rgba(255, 200, 60, .8)
+}
+
+.sm-tog {
+  width: 18px;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .1);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0
+}
+
+.sm-tog.on {
+  background: rgba(255, 200, 60, .4)
+}
+
+.sm-tog::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: .5;
+  transition: transform .15s
+}
+
+.sm-tog.on::after {
+  transform: translateX(8px);
+  opacity: 1
+}
+
+.out-info-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 5px;
+  padding: 2px 7px;
+  flex-shrink: 0
+}
+
+.out-dim-lbl {
+  font-size: calc(9px * var(--ts, 1));
+  font-weight: 600;
+  color: rgba(255, 255, 255, .55);
+  white-space: nowrap
+}
+
+.out-fps-lbl {
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.out-sep {
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.zoom-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-left: 1px solid rgba(255, 255, 255, .1);
+  margin-left: 3px;
+  padding-left: 5px
+}
+
+.z-btn {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .1);
+  color: rgba(255, 255, 255, .5);
+  font-size: calc(10px * var(--ts, 1));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center
+}
+
+.z-btn:hover {
+  background: rgba(255, 255, 255, .14);
+  color: #fff
+}
+
+.z-val {
+  font-size: calc(9px * var(--ts, 1));
+  font-weight: 600;
+  color: rgba(255, 200, 60, .85);
+  min-width: 28px;
+  text-align: center;
+  cursor: pointer
+}
+
+.bg-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0
+}
+
+.bg-lbl {
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.bg-sw {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  overflow: hidden;
+  position: relative
+}
+
+.bg-sw input[type=color] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  margin: 0
+}
+
+.toggle-btn {
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, .15);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .6);
+  font-size: calc(9px * var(--ts, 1));
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0
+}
+
+.toggle-btn:hover {
+  background: rgba(255, 255, 255, .12);
+  color: #fff
+}
+
+.toggle-btn.on {
+  background: rgba(120, 180, 255, .12);
+  border-color: rgba(120, 180, 255, .35);
+  color: rgba(120, 180, 255, .85)
+}
+
+

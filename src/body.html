@@ -1,0 +1,308 @@
+<!-- ROOT: .screen = a column [ top bar | body ]. Everything below lives inside it. -->
+<div class="screen">
+<!-- TOP BAR: title, LIVE pill, "N actives" counter (set by uC), tempo controls, time signature,
+     output info + board zoom, panel toggles, board background colour.
+-->
+<div class="topbar">
+  <span class="app-title">UST Player v120</span>
+  <div class="lang-sel" id="lang-sel" title="Langue de l'interface" data-noi18n><div class="tu" data-l="fr">FR</div><div class="tu" data-l="en">EN</div></div>
+  <span class="pill live">LIVE</span>
+  <span class="pill" id="cpill">0 actives</span>
+  <div class="tempo-bar">
+    <!-- Tempo: TAP button, BPM field (unit toggle BPM / FPS / ms), master-sync toggle (visual only for now). -->
+    <span class="tempo-lbl">BPM</span>
+    <div class="tempo-tap" id="tap-btn">TAP</div>
+    <input class="tempo-input" id="bpm-inp" type="number" min="20" max="300" value="120">
+    <div style="display:flex;gap:2px">
+      <div class="tu on" id="tu-bpm">BPM</div>
+      <div class="tu" id="tu-fps">FPS</div>
+      <div class="tu" id="tu-ms">ms</div>
+    </div>
+    <div class="sm-tog" id="msync"></div>
+  </div>
+  <!-- v55: operator bank (LFO, ADSR...) of the sign generator -->
+  <button class="toggle-btn" id="btn-ops" title="Opérateurs : LFO, ADSR, rampe, bruit, pas — à glisser sur n'importe quel réglage d'un USTp">Op.</button>
+  <!-- Time signature: only used by the curve editor BPM grid. -->
+  <div class="tempo-bar" style="gap:3px" title="Signature rythmique">
+    <span class="tempo-lbl">Mesure</span>
+    <input class="tempo-input" id="timesig-num" type="number" min="1" max="32" step="1" value="4" style="width:34px">
+    <span style="color:rgba(255,255,255,.45)">/</span>
+    <input class="tempo-input" id="timesig-denom" type="number" min="1" max="32" step="1" value="4" style="width:34px">
+  </div>
+  <div class="spacer"></div>
+  <!-- Output size + fps readout, and the board zoom buttons (minus, Fit, plus, 1:1). -->
+  <div class="out-info-bar">
+    <span class="out-dim-lbl" id="oi-dim">1920x1080</span>
+    <span class="out-sep">·</span>
+    <span class="out-fps-lbl" id="oi-fps">25 ips</span>
+    <div class="zoom-ctrl">
+      <div class="z-btn" id="z-out">-</div>
+      <div class="z-val" id="z-val">Fit</div>
+      <div class="z-btn" id="z-in">+</div>
+      <div class="z-btn" id="z-fit" title="Fit">&#x25FB;</div>
+      <div class="z-btn" id="z-100" title="100%">1:1</div>
+    </div>
+  </div>
+  <!-- Panel toggles: catalogue / bottom edit bar / output panel. -->
+  <div class="out-info-bar" title="Annuler / Rétablir"><div class="z-btn dim" id="undo-btn" title="Annuler (Cmd+Z)" style="width:auto;padding:0 6px">&#8630;</div><div class="z-btn dim" id="redo-btn" title="Rétablir (Cmd+Maj+Z)" style="width:auto;padding:0 6px">&#8631;</div></div>
+  <div class="out-info-bar" title="Taille du texte de l'interface"><div class="z-btn" id="ts-minus" style="width:auto;padding:0 5px">A&#8722;</div><span class="z-val" id="ts-val" style="min-width:36px">100 %</span><div class="z-btn" id="ts-plus" style="width:auto;padding:0 5px">A+</div></div>
+  <button class="toggle-btn" id="btn-tab" title="Affichage tablette : boutons agrandis, gestes tactiles, barre d'outils sur le board, tiroirs en portrait">&#x25AD; Tablette</button>
+  <button class="toggle-btn" id="btn-proj" title="Enregistrer / ouvrir un projet (Cmd+S, Cmd+O)">Projet &#9662;</button>
+  <input type="file" id="proj-file-inp" accept=".json,application/json" style="display:none">
+  <button class="toggle-btn on" id="btn-cat">&#x2630; Cat.</button>
+  <button class="toggle-btn" id="btn-bot">&#x2699; Edit</button>
+  <button class="toggle-btn" id="btn-out">&#x2B21; Out</button>
+  <!-- Board background colour (screen only). -->
+  <div class="bg-row">
+    <span class="bg-lbl">BG</span>
+    <div class="bg-sw" id="bg-sw" style="background:#080808"><input type="color" id="bg-color" value="#080808"></div>
+  </div>
+</div>
+<!-- BODY: a row [ catalogue (.cat) | stage (.stage) | output panel (.out-panel) ]. -->
+<div class="body" id="body-row">
+<!-- LEFT CATALOGUE: three tabs. The tile grids (#proc-grid, #anim-grid, #usti-grid) are filled by bProc / bAnim / bUSTi. -->
+<div class="cat" id="cat">
+  <div class="splitter" data-split="cat" title="Glisser pour régler la largeur (double-clic : taille d'origine)"></div>
+  <div class="cat-tabs">
+    <div class="ctb on" id="ctb-proc">&#x2B21; USTp</div>
+    <div class="ctb" id="ctb-anim">&#x1F39E; USTa</div>
+    <div class="ctb" id="ctb-dl">&#x2B07; USTi</div>
+    <div class="ctb" id="ctb-u2" title="Signes USTp.2 : matière, physique, opérateurs">&#x25C8; USTp.2</div>
+    <div class="ctb" id="ctb-ustc" title="Signes comportementaux en temps réel">&#x1F9EC; USTc</div>
+    <span class="win-grip in-panel" data-grip="cat" title="Glisser pour détacher et placer la fenêtre">&#10303;</span>
+    <div class="win-ico in-panel" data-win="cat" title="Fenêtre flottante (déplaçable, redimensionnable)">&#x29C9;</div>
+  </div>
+  <!-- VIEW BAR shared by the three tabs (v43): grid / list switch + size slider. In list mode the slider sets the size of
+       the single live preview (#cat-prev-cv) that shows the hovered or selected item. data-scrubbed keeps it a real slider. -->
+  <div class="cat-view" id="cat-view">
+    <div class="cv-btn on" id="cv-grid" title="Vignettes">&#x25A6;</div>
+    <div class="cv-btn" id="cv-list" title="Liste (un seul apercu)">&#x2630;</div>
+    <input type="range" id="cat-size" data-scrubbed="1" min="40" max="220" step="2" value="64" title="Taille des apercus">
+    <div class="cv-btn" id="cv-play" title="Tout lire : animer tous les aperçus (sinon image fixe, lecture au survol)">&#9654;</div>
+    <select id="cv-fps" title="Cadence des aperçus quand « Tout lire » est enclenché (images par seconde)" style="display:none;background:#1a1a1a;color:#ccc;border:1px solid rgba(255,255,255,.15);border-radius:4px;font-size:10px;padding:1px 2px">
+      <option value="2">2 i/s</option><option value="4">4 i/s</option><option value="6" selected>6 i/s</option><option value="8">8 i/s</option><option value="12">12 i/s</option><option value="25">25 i/s</option>
+    </select>
+  </div>
+  <div class="cat-prev" id="cat-prev"><canvas id="cat-prev-cv" width="150" height="150"></canvas><div class="cat-prev-name" id="cat-prev-name">-</div></div>
+  <!-- USTp pane (procedural instances). -->
+  <div class="cat-pane on" id="pane-proc">
+    <div class="pane-top"><div class="add-btn" id="new-ust">+ Nouveau USTp</div></div>
+    <div class="ps"><div class="proc-grid" id="proc-grid"></div></div>
+    <div class="trash" id="trash-p">&#x2193; Retirer du board</div>
+  </div>
+  <!-- USTa pane (hand-drawn animations) + import of .usta.json. -->
+  <div class="cat-pane" id="pane-anim">
+    <div class="pane-top" style="display:flex;gap:4px">
+      <div class="add-btn" id="new-usta" style="flex:1">+ Nouveau USTa</div>
+      <div class="add-btn" id="new-usta-imp" style="flex:1">&#x2295; .usta.json</div>
+    </div>
+    <input type="file" id="usta-file-inp" accept=".json,application/json" style="display:none">
+    <div class="ps"><div class="proc-grid" id="anim-grid"></div></div>
+    <div class="trash" id="trash-a">&#x2193; Retirer du board</div>
+  </div>
+  <!-- USTc pane (v49): the ecosystem of behavioural signs. Filled by bUstc(). -->
+  <div class="cat-pane" id="pane-ustc">
+    <div class="pane-top" style="display:flex;gap:4px">
+      <div class="add-btn" id="uc-new0" style="flex:1" title="Nouvelle espèce : un signe neuf du générateur USTp, ouvert dans l'éditeur">+ Nouvelle espèce USTc</div>
+      <div class="add-btn" id="uc-new" style="flex:1" title="Dupliquer l'espèce sélectionnée (Cmd+D)">&#x29C9; Dupliquer</div>
+    </div>
+    <div id="ustc-body"></div>
+  </div>
+  <!-- USTp.2 pane (v117): the signs made in USTp.2 (cycles kept as frames + their scene). Double-click: edit. -->
+  <div class="cat-pane" id="pane-u2">
+    <div class="pane-top" style="display:flex;gap:4px">
+      <div class="add-btn" id="u2-new" style="flex:1" title="Un signe neuf : l'éditeur USTp.2 s'ouvre dans un onglet du board, sur le Générateur (« Nouveau… »)">+ Nouveau USTp.2</div>
+    </div>
+    <div class="ps"><div class="proc-grid" id="u2-grid"></div></div>
+    <div style="padding:4px 6px;font-size:max(8px, calc(7px * var(--ts, 1)));color:rgba(255,255,255,.45);line-height:1.4">Double-clic sur un signe : l'éditer dans USTp.2 (onglet du board) ; « Appliquer » le met à jour. Glisser sur le board comme un USTi.</div>
+  </div>
+  <!-- USTi pane (imported video / image sequences). -->
+  <div class="cat-pane" id="pane-dl">
+    <div class="pane-top"><div class="add-btn" id="vid-pick-btn" title="Importer une ou plusieurs vidéos / GIF / séquences d'images (chaque vidéo et chaque séquence devient un USTi). On peut aussi glisser des fichiers sur le catalogue.">&#x2295; Vidéos / images… (plusieurs possibles)</div></div>
+    <input type="file" id="vid-file-inp" accept="video/*,image/*,image/gif,.mov,.avi,.mxf,.mkv,.m4v,.gif,.mp4" multiple style="display:none">
+    <div id="vid-import-status" style="font-size:max(8px, calc(7px * var(--ts, 1)));color:rgba(120,180,255,.7);display:none;padding:2px 6px"></div>
+    <div class="ps"><div class="proc-grid" id="usti-grid"></div></div>
+    <div class="trash" id="trash-i">&#x2193; Retirer du board</div>
+    <div style="padding:4px 6px;font-size:max(8px, calc(7px * var(--ts, 1)));color:rgba(255,255,255,.45);border-top:1px solid rgba(255,255,255,.05);line-height:1.4">Video (MP4, MOV, AVI, MKV, ProRes, DNxHD...) a son framerate/duree natifs, GIF anime, ou suite d'images (25 ips). Clic droit sur une tuile pour changer le FPS.</div>
+  </div>
+</div>
+<!-- STAGE: the board on top, the collapsible bottom edit bar below it. -->
+<div class="stage" id="stage">
+<!-- STAGE TABS (v43): 'Board' + one tab per open editor (see SECTION 13c). Rebuilt by stageTabsRender(). -->
+<div class="stage-tabs" id="stage-tabs"><div class="stab on" data-tab="board"><span>Board</span></div></div>
+<!-- BOARD: #oa = output area (scaled by the zoom). Item canvases (.ust-canvas) are inserted before #meta-layer;
+     #meta-layer = point dots + selection frames; #box-select = rubber-band rectangle;
+     #synth-host = layer where the USTp editor window is rendered; the three edge tabs toggle the panels.
+-->
+<div class="board" id="board">
+  <div id="oa" style="background:#080808">
+    <div class="meta-layer" id="meta-layer"></div>
+    <div class="box-select" id="box-select"></div>
+  </div>
+  <div class="synth-host" id="synth-host"></div>
+  <!-- v118: the USTp.2 editor — a tab of the board (docked) or a floating window, like the USTp editor (SECTION 13c) -->
+  <div class="synth-host" id="u2-host" style="display:none"><div class="syn-panel max" id="u2-panel">
+    <div class="syn-bar" id="u2-bar"><div class="syn-bar-dot" style="background:#e8c46a"></div><span class="syn-title" id="u2-ttl">USTp.2</span>
+      <button class="toggle-btn" id="u2-max" title="Rendre flottante / intégrer dans le board (onglet)">&#x29C9;</button><button class="toggle-btn" id="u2-retract" title="Ranger l'éditeur (son état est gardé ; son onglet reste)">&#8211;</button><button class="toggle-btn" id="u2-x" title="Fermer sans appliquer">&#x00D7;</button></div>
+    <iframe id="u2frame" title="USTp.2"></iframe>
+    <div class="syn-footer"><span class="u2-msg" id="u2-msg"></span><button class="sbtn c" id="u2-cancel">Annuler</button><button class="sbtn a" id="u2-apply">Appliquer</button></div>
+    <div class="syn-resize" id="u2-resize"></div>
+  </div></div>
+  <iframe class="gen-frame" id="gen-frame" style="display:none" title="Éditeur USTp"></iframe>
+  <div class="board-tab tab-cat" id="tab-cat"><span id="tca">&#8249;</span></div>
+  <div class="board-tab tab-out" id="tab-out"><span id="toa">&#8250;</span></div>
+  <div class="board-tab tab-bot" id="tab-bot"><span id="tba">&#9650;</span></div>
+</div>
+<!-- BOTTOM EDIT BAR (toggled by "Edit"): tools row, then three columns:
+     anchor points | master FX | selected item.
+-->
+<div class="bot closed" id="bot">
+  <div class="splitter" data-split="bot" title="Glisser pour régler la hauteur (double-clic : taille d'origine)"></div>
+  <div class="bot-inner">
+    <div class="bot-edit">
+      <div class="em-group"><span class="em-label">Panneau</span><div class="em-row"><div class="em-btn vtog on" id="edm-pts" title="Points d'ancrage, point sélectionné, plans, master FX">Points</div><div class="em-btn vtog" id="edm-tl" title="Timeline : les tableaux en séquence et leurs plans">Timeline</div></div></div>
+      <div class="em-sep"></div>
+      <div class="em-group em-pts-only"><span class="em-label">Point</span><div class="em-row"><div class="em-btn" id="ebtn-goto" title="Envoyer le(s) point(s) sélectionné(s) vers des coordonnées (X, Y), en un temps donné (Durée, section Mouvement). Glisser un point vide le déplace ; Alt + glisser déplace un point occupé.">Aller à…</div><div class="em-btn" id="ebtn-pick" title="Le prochain clic sur le board est la cible du / des point(s) sélectionné(s), en Durée temps">Vers un clic…</div></div></div>
+      <div class="em-sep"></div>
+      <div class="em-group em-pts-only"><span class="em-label">Alignement</span><div class="em-row"><div class="em-btn" data-action="ah" title="Aligner les points sélectionnés sur une ligne horizontale (même Y)">H</div><div class="em-btn" data-action="av" title="Aligner les points sélectionnés sur une ligne verticale (même X)">V</div><div class="em-btn" data-action="dist" title="Répartir uniformément entre les deux extrêmes (3 points minimum)">Dist.</div></div></div>
+      <div class="em-sep"></div>
+      <div class="em-group"><span class="em-label">Vue</span><div class="em-row"><div class="em-btn" id="ebtn-fit">Fit</div><div class="em-btn" id="ebtn-100">100%</div><div class="em-btn vtog" id="vue-grille" title="Montrer la trame de la grille sur le board (disposition Grille ; métadonnée, jamais dans la sortie)">Grille</div><div class="em-btn vtog" id="vue-forme" title="Montrer la forme de la figure sur le board (métadonnée, jamais dans la sortie)">Forme</div><div class="em-btn vtog" id="vue-regles" title="Montrer sur les cadres des points leur règle de remplacement (↻ ♩ ‖)">Règles</div></div></div>
+      <div class="em-sep"></div>
+      <div class="em-group"><span class="em-label">Board</span><div class="em-row"><div class="em-btn em-danger" id="ebtn-clear" title="Retirer tous les signes du board (les points restent) — Annuler le défait">Vider</div><div class="em-btn em-danger" id="ebtn-reset" title="Tout retirer et revenir à 9 points en grille — Annuler le défait">Réinitialiser</div></div></div>
+      <span class="win-grip in-panel" style="margin-left:auto" data-grip="bot" title="Glisser pour détacher et placer la fenêtre">&#10303;</span>
+      <div class="win-ico in-panel" data-win="bot" title="Fenêtre flottante (déplaçable, redimensionnable)">&#x29C9;</div>
+    </div>
+    <div class="bot-body">
+      <div class="bot-col pl-col">
+        <!-- v98 — Column 0 — planes (stacked boards) of the current tableau -->
+        <div class="col-title">Plans <span class="pl-tbx" id="pl-tbx" style="color:rgba(255,255,255,.35);font-weight:400"></span></div>
+        <div class="pl-list" id="pl-list" title="Plans du tableau, du haut vers le bas. Clic : éditer ce plan · ◉ : afficher / masquer · double-clic : renommer"></div>
+        <div class="fig-row"><div class="bbtn" id="pl-add" title="Nouveau plan au-dessus (mêmes points, sans signe)">+ plan</div><div class="bbtn" id="pl-add-uc" title="Plan USTc : l'écosystème comme un plan (un par tableau)">+ USTc</div><div class="bbtn" id="pl-dup" title="Dupliquer le plan actif">⧉</div><div class="bbtn" id="pl-up" title="Monter le plan actif">▲</div><div class="bbtn" id="pl-down" title="Descendre le plan actif">▼</div><div class="bbtn" id="pl-del" title="Supprimer le plan actif" style="color:rgba(255,130,120,.75)">🗑</div></div>
+        <div class="ed-sec">Plan actif</div>
+        <div class="sr"><span class="sl">Opacité</span><input type="range" id="pl-opa" min="0" max="100" value="100"><span class="ev" id="ev-pl-opa">100</span></div>
+        <div class="fig-row"><span class="sl">Fusion</span><select id="pl-blend" title="Mode de fusion du plan avec les plans du dessous"></select></div>
+        <div class="fig-row oc-row"><span class="sl">Sorties</span><div class="oc-list" id="pl-outs" title="Sorties de tous les points du plan (sauf les points réglés à part)"></div></div>
+        <div class="bbtn" id="pl-outs-all" style="align-self:flex-start" title="Les points réglés à part reprennent les sorties du plan">↺ tous les points suivent le plan</div>
+        <div class="rp-who">Seul le plan actif s'édite ; les autres s'affichent dessus / dessous.</div>
+      </div>
+      <div class="bot-col">
+        <!-- Column 1 — anchor points: count, layout (grid / random), columns, glide speed, layout presets. -->
+        <div class="col-title">Points d'ancrage</div>
+        <div class="ed-sec">Disposition</div>
+        <div class="flex-row lay-row" id="lay-grid"><div class="nb" id="pt-minus" title="Un point de moins">&#8722;</div><span class="nv" id="nv" title="Nombre de points">9</span><div class="nb" id="pt-plus" title="Un point de plus">+</div><div class="bbtn grd" id="btn-grd" data-lay="grid">Grille</div><div class="bbtn" id="btn-rnd" data-lay="rand">Rnd</div><select id="fig-sel" title="Disposer les points sur une figure, ou tracer la figure (main levée, Bézier)"><option value="">Figure…</option><option value="line">Ligne</option><option value="circle">Cercle</option><option value="square">Carré</option><option value="polygon">Polygone</option><option value="star">Étoile</option><option value="spiral">Spirale</option><option value="arc">Arc</option><option value="wave">Vague</option><option value="lemni">Infini ∞</option><option value="cross">Croix</option><option value="rings">Anneaux</option><option disabled>──────</option><option value="free">✎ Main levée</option><option value="bez">⌇ Bézier</option></select></div>
+        <div class="fig-opts"><label title="Mode Auto : glisser un signe sur le board hors d'un point existant crée un nouveau point à cet endroit"><input type="checkbox" id="auto-pt">Auto : glisser hors d'un point crée un point</label></div>
+        <div class="sr grid-ctl"><span class="sl">Cols</span><input type="range" id="sl-cols" min="1" max="12" value="3"><span class="ev" id="ev-cols">3</span></div>
+        <div class="sr fig-ctl" hidden><span class="sl">Taille</span><input type="range" id="fig-size" min="5" max="100" value="70"><span class="ev" id="ev-fig-size">70</span></div>
+        <div class="sr fig-ctl" hidden><span class="sl">Rot.</span><input type="range" id="fig-rot" min="-180" max="180" value="0"><span class="ev" id="ev-fig-rot">0</span></div>
+        <div class="sr fig-ctl" hidden id="fig-prow"><span class="sl" id="fig-plbl">Param</span><input type="range" id="fig-par" min="1" max="12" step=".25" value="3"><span class="ev" id="ev-fig-par">3</span></div>
+        <div class="sr fig-ctl" hidden data-only="free"><span class="sl" title="Lissage du tracé à main levée">Lissage</span><input type="range" id="fig-smooth" min="0" max="100" value="35"><span class="ev" id="ev-fig-smooth">35</span></div>
+        <div class="sr fig-ctl" hidden><span class="sl">Centre X</span><input type="range" id="fig-cx" min="-50" max="50" value="0"><span class="ev" id="ev-fig-cx">0</span></div>
+        <div class="sr fig-ctl" hidden><span class="sl">Centre Y</span><input type="range" id="fig-cy" min="-50" max="50" value="0"><span class="ev" id="ev-fig-cy">0</span></div>
+        <div class="fig-opts fig-ctl" hidden>
+          <label id="fo-str" title="Étirer la figure au format de la sortie (sinon proportions gardées)"><input type="checkbox" id="fig-str">étirer</label>
+          <label id="fo-closed" title="Figure tracée fermée (la fin rejoint le début)"><input type="checkbox" id="fig-closed">fermée</label>
+          <div class="bbtn" id="fig-edit" title="Retracer / éditer la figure dessinée">✎ Retracer</div>
+        </div>
+        <div class="ed-sec">Mouvement</div>
+        <div class="sr"><span class="sl" style="color:rgba(120,180,255,.45)" title="Vitesse à laquelle les points glissent vers une nouvelle disposition (0 = saut immédiat)">Vit.</span><input type="range" id="sl-v" min="0" max="127" value="0"><span class="ev b" id="ev-v">0</span></div>
+        <div class="sr fig-ctl" hidden><span class="sl" title="Rotation continue de la figure, en tours par mesure (synchro BPM)">Tourne</span><input type="range" id="fig-spin" min="-2" max="2" step=".125" value="0"><span class="ev b" id="ev-fig-spin">0</span></div>
+        <div class="fig-row fig-ctl" hidden><span class="sl" title="Ordre des points sur la figure : inverser, ou décaler d'un cran (les points changent de place)">Ordre</span><div class="bbtn" id="fig-rev" title="Inverser l'ordre des points sur la figure">⇄ inverser</div><div class="bbtn" id="fig-shl" title="Décaler les points d'un cran en arrière sur la figure">◀</div><span class="ev" id="fig-shv" style="min-width:18px;text-align:center">0</span><div class="bbtn" id="fig-shr" title="Décaler les points d'un cran en avant sur la figure">▶</div></div>
+        <div class="fig-opts fig-ctl" hidden><label title="Quand l'ordre change, les points se déplacent en suivant la forme (sinon en ligne droite, à la vitesse « Vit. »)"><input type="checkbox" id="fig-slide" checked>glisser le long de la forme</label></div>
+        <div class="sr"><span class="sl" title="Durée des transitions en temps (synchro BPM) : « Aller à », « Vers un clic », glissement le long de la forme. 0 = immédiat">Durée</span><input type="range" id="fig-sdur" min="0" max="16" step=".25" value="1"><span class="ev b" id="ev-fig-sdur">1</span></div>
+        <div class="ed-sec">Presets <div class="bbtn" id="btn-save" title="Mémoriser la disposition dans le premier preset libre" style="margin-left:auto;color:rgba(80,220,120,.6);border-color:rgba(80,220,120,.18)">&#128190; mémoriser</div></div>
+        <div class="pt-presets" id="pt-presets"></div>
+      </div>
+      <div class="bot-col">
+        <!-- Column 2 — master FX applied to every board item (vibration, particles, deformation). -->
+        <div class="col-title">FX <span class="fx-views"><b data-fxview="liste" class="on">Liste</b><b data-fxview="noeuds">Nœuds</b></span></div>
+        <div class="fx-lvs"><b data-fxlv="master" class="on" title="Toute la sortie">Master</b><b data-fxlv="plane" title="Le plan actif">Plan</b><b data-fxlv="point" title="Le(s) point(s) sélectionné(s)">Point</b><b data-fxlv="ustp" title="Le signe : ses FX le suivent partout où il est posé">USTp</b></div>
+        <div class="rp-who" id="fx-who"></div>
+        <div class="fx-chain" id="fx-chain"></div>
+        <div class="fig-row"><select id="fx-add" title="Ajouter un effet à cette chaîne : un nouveau, ou une instance de la banque (un même réglage partout)"></select></div>
+        <div class="fx-old" hidden>
+        <div class="sr"><span class="sl" style="color:rgba(255,160,60,.5)">M.Vib</span><input type="range" id="sl-mvib" min="0" max="10" step=".1" value="0"><span class="ev o" id="ev-mvib">0</span></div>
+        <div class="lbl-sm" style="color:rgba(180,130,255,.5)">Particules</div>
+        <div class="sr"><span class="sl" style="color:rgba(180,130,255,.55)">Densité</span><input type="range" id="sl-mpart" min="0" max="100" value="0"><span class="ev p" id="ev-mpart">0</span></div>
+        <div class="sr"><span class="sl" style="color:rgba(180,130,255,.55)">Taille</span><input type="range" id="sl-psize" min="0.5" max="6" step=".1" value="1.5"><span class="ev p" id="ev-psize">1.5</span></div>
+        <div class="sr"><span class="sl" style="color:rgba(180,130,255,.55)">Disper.</span><input type="range" id="sl-pspread" min="0.3" max="3" step=".1" value="1"><span class="ev p" id="ev-pspread">1.0</span></div>
+        <div class="sr"><span class="sl" style="color:rgba(180,130,255,.55)">Couleur</span><div class="color-sw-sm" id="psw" style="background:#ffffff"><input type="color" id="pcolor" value="#ffffff"></div></div>
+        <div class="lbl-sm" style="color:rgba(100,220,180,.5)">Déformation</div>
+        <div class="sr"><span class="sl" style="color:rgba(100,220,180,.55)">M.Def</span><input type="range" id="sl-mdef" min="0" max="50" step=".5" value="0"><span class="ev t" id="ev-mdef">0</span></div>
+        </div>
+      </div>
+      <div class="bot-col">
+        <div class="col-title">Point sélectionné — <span id="bnm" style="color:rgba(255,255,255,.45);font-weight:400">—</span></div>
+        <div class="sr"><span class="sl">Size</span><input type="range" id="sl-sz" min="10" max="300" value="100"><span class="ev" id="ev-sz">100%</span></div>
+        <div class="sr"><span class="sl">Rot</span><input type="range" id="sl-rt" min="0" max="360" value="0"><span class="ev" id="ev-rt">0deg</span></div>
+        <div class="sr"><span class="sl">Opa</span><input type="range" id="sl-op" min="0" max="100" value="100"><span class="ev" id="ev-op">100%</span></div>
+        <div class="sr"><span class="sl">Couleur</span><div class="color-sw-sm" id="usw" style="background:#ffffff"><input type="color" id="ucolor" value="#ffffff"></div><span class="bbtn" id="ucolor-reset" style="margin-left:3px">&#8634;</span></div>
+        <div class="fig-row oc-row"><span class="sl">Sorties</span><div class="oc-list" id="sel-outs"></div></div>
+        <div class="fig-row"><span class="sl">Fusion</span><select id="sl-blend" title="Mode de fusion du signe avec ce qui est dessous (Addition, Écran, Multiplier, Différence…)"></select></div>
+        <div class="ed-sec" title="Ce qui se passe quand on glisse un nouvel élément du catalogue sur un point déjà occupé">Remplacement <span style="text-transform:none;letter-spacing:0;color:rgba(255,255,255,.3)">(nouveau signe glissé sur ce point)</span></div>
+        <div class="fig-row"><select id="rp-mode" title="Ce qui se passe quand on glisse un nouvel élément sur un point déjà occupé"><option value="now">Immédiat</option><option value="cycle">À la fin du cycle</option><option value="cycles">Dans x cycles</option><option value="beats">Dans x temps (BPM)</option><option value="bars">Dans x mesures (BPM)</option></select><input type="number" class="rp-n" id="rp-n" min="1" max="64" value="2" title="x"></div>
+        <div class="rp-who" id="rp-who">tous les points</div>
+      </div>
+    </div>
+    <div class="tl-body" id="tl-body" hidden></div>
+  </div>
+</div>
+</div>
+<!-- OUTPUT PANEL (right): resolution, snapshot, external window, Syphon/Spout (placeholder), Sends (placeholder). -->
+<div class="out-panel hidden" id="out-panel">
+  <div class="splitter" data-split="out" title="Glisser pour régler la largeur (double-clic : taille d'origine)"></div>
+  <div class="out-top" style="display:flex;align-items:center"><span style="flex:1">Outputs</span><span class="win-grip in-panel" data-grip="out" title="Glisser pour détacher et placer la fenêtre">&#10303;</span><span class="win-ico in-panel" data-win="out" title="Fenêtre flottante (déplaçable, redimensionnable)">&#x29C9;</span></div>
+  <div class="out-body">
+    <div class="out-sec">
+      <div class="out-sec-t">Résolution output</div>
+      <div class="res-row">
+        <input class="res-inp" id="inp-ow" type="number" value="1920" min="320" max="7680">
+        <span class="res-lbl">x</span>
+        <input class="res-inp" id="inp-oh" type="number" value="1080" min="240" max="4320">
+        <span class="res-lbl">px</span>
+      </div>
+      <div class="res-row" style="margin-top:2px">
+        <input class="res-inp" id="inp-fps" type="number" value="25" min="1" max="240" style="width:38px">
+        <span class="res-lbl">ips</span>
+      </div>
+      <div class="out-btn primary" id="btn-res-apply">Appliquer</div>
+      <div class="out-info" id="out-res-info">1920x1080 @ 25 ips — 16/9</div>
+    </div>
+    <div class="out-sec">
+      <div class="out-sec-t">Snapshot</div>
+      <div class="snap-prev"><canvas id="snap-cv"></canvas></div>
+      <div class="out-btn primary" id="btn-snap">Snapshot</div>
+      <div class="out-btn" id="btn-snap-dl">PNG</div>
+    </div>
+    <div class="out-sec">
+      <div class="out-sec-t">Fenêtre externe</div>
+      <div class="out-btn primary" id="ext-btn">Ouvrir</div>
+      <div class="out-info">Rendu plein écran sans UI · double-clic dans la fenêtre = plein écran</div>
+      <label class="out-info" style="display:flex;align-items:center;gap:4px;cursor:pointer" title="Quand la sortie est en plein écran, les aperçus des signes sur le board se rafraîchissent 12 fois par seconde : la machine se consacre à la sortie"><input type="checkbox" id="ew-lite">board allégé pendant le plein écran</label>
+    </div>
+    <div class="out-sec">
+      <div class="out-sec-t">Sorties</div>
+      <div id="outs-list" title="Main = la fenêtre de sortie principale. Créez d'autres sorties, puis routez-y des points (clic droit sur un point) ou des plans."></div>
+      <div class="out-btn" id="outs-add">+ sortie</div>
+      <div class="out-info">Routage : clic droit sur un point, colonne « Point sélectionné », ou un plan entier (colonne « Plans »). IP et tablette : à venir.</div>
+    </div>
+    <div class="out-sec">
+      <div class="out-sec-t">Syphon / Spout</div>
+      <div class="out-toggle-row"><span class="out-toggle-lbl">Syphon</span><div class="tog" id="tog-syphon"></div></div>
+      <div class="out-toggle-row"><span class="out-toggle-lbl">Spout</span><div class="tog" id="tog-spout"></div></div>
+      <div class="out-info">Electron requis</div>
+    </div>
+    <div class="out-sec">
+      <div class="out-sec-t">Sends</div>
+      <div id="sends-list"></div>
+      <div class="send-add"><input class="send-input" id="send-inp" placeholder="IP:port"><div class="send-confirm" id="send-add-btn">+</div></div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+<!-- Drag ghost: thumbnail (and label #glbl) that follows the cursor while dragging a catalogue tile. -->
+<div class="win-tray" id="win-tray"></div>
+<div class="ghost" id="ghost"><canvas id="gc" width="44" height="44"></canvas></div>
+<div class="glbl" id="glbl"></div>
+<!-- v45: the embedded USTp editor (sign generator), base64 of its whole HTML file. Replaced by maj_editeur_ustp.js. -->
+<!-- GEN-EDITOR:BEGIN -->

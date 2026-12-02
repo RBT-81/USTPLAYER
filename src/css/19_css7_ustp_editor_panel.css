@@ -1,0 +1,454 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟧 CSS 7 — USTp EDITOR PANEL
+ * The floating editor window: title bar, workspace preview, shape selector (.shape-btn, .sm-btn solo/mute),
+ * tabs (.syn-tab), parameter rows (.ep = label + slider + value), scrub value boxes, footer buttons.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.syn-panel {
+  position: absolute;
+  background: #161616;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 8px;
+  box-shadow: 0 14px 50px rgba(0, 0, 0, .95);
+  pointer-events: all;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: min(540px, 82vh)
+}
+
+.syn-bar {
+  display: flex;
+  align-items: center;
+  padding: 5px 9px;
+  background: #1b1b1b;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  cursor: move;
+  gap: 5px;
+  flex-shrink: 0
+}
+
+.syn-bar-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0
+}
+
+.syn-title {
+  font-size: calc(9px * var(--ts, 1));
+  font-weight: 600;
+  color: rgba(255, 255, 255, .8);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.syn-x {
+  font-size: calc(11px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 3px;
+  flex-shrink: 0
+}
+
+.syn-x:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .1)
+}
+
+.syn-body {
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0
+}
+
+.syn-preview-fixed {
+  flex-shrink: 0;
+  padding: 0 11px
+}
+
+.syn-preview-sizer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: max(8px, calc(6px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45);
+  padding: 2px 0
+}
+
+.syn-resize {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  z-index: 5;
+  background: linear-gradient(135deg, transparent 0%, transparent 45%, rgba(255, 255, 255, .25) 45%, rgba(255, 255, 255, .25) 55%, transparent 55%, transparent 65%, rgba(255, 255, 255, .25) 65%, rgba(255, 255, 255, .25) 75%, transparent 75%)
+}
+
+.step-label {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  margin-bottom: 1px
+}
+
+.shape-row {
+  display: flex;
+  gap: 4px
+}
+
+.shape-btn {
+  flex: 1;
+  padding: 6px 3px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .04);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px
+}
+
+.shape-btn:hover {
+  background: rgba(255, 255, 255, .09)
+}
+
+.shape-btn.on {
+  background: rgba(120, 180, 255, .1);
+  border-color: rgba(120, 180, 255, .35)
+}
+
+.shape-icon {
+  font-size: calc(14px * var(--ts, 1));
+  line-height: 1
+}
+
+.shape-lbl {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45)
+}
+
+.shape-btn.on .shape-lbl {
+  color: rgba(120, 180, 255, .9)
+}
+
+.sm-row {
+  display: flex;
+  gap: 2px
+}
+
+.sm-btn {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, .15);
+  background: rgba(255, 255, 255, .06);
+  color: rgba(255, 255, 255, .45);
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  line-height: 1
+}
+
+.sm-btn:hover {
+  background: rgba(255, 255, 255, .14)
+}
+
+.sm-btn.solo.on {
+  background: #e0b23d;
+  border-color: #e0b23d;
+  color: #1a1400
+}
+
+.sm-btn.mute.on {
+  background: #d0524a;
+  border-color: #d0524a;
+  color: #1a0a08
+}
+
+.syn-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+  margin-bottom: 2px
+}
+
+.syn-tab {
+  flex: 1;
+  text-align: center;
+  padding: 5px 4px;
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  user-select: none
+}
+
+.syn-tab:hover {
+  color: rgba(255, 255, 255, .7)
+}
+
+.syn-tab.on {
+  color: rgba(120, 180, 255, .9);
+  border-bottom-color: rgba(120, 180, 255, .7)
+}
+
+.syn-tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px
+}
+
+.ust-select {
+  width: 100%;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 3px;
+  padding: 3px 5px;
+  font-size: calc(8px * var(--ts, 1));
+  color: #fff;
+  outline: none;
+  cursor: pointer
+}
+
+.ust-select option {
+  background: #1a1a1a;
+  color: #fff
+}
+
+.ust-desc {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45);
+  line-height: 1.4;
+  padding: 3px 5px;
+  background: rgba(255, 255, 255, .03);
+  border-radius: 3px;
+  border-left: 2px solid rgba(120, 180, 255, .25)
+}
+
+.param-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px
+}
+
+.ep {
+  display: flex;
+  align-items: center;
+  gap: 3px
+}
+
+.epl {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45);
+  min-width: 58px;
+  flex-shrink: 0;
+  text-align: right
+}
+
+.ep input[type=range] {
+  flex: 1;
+  cursor: pointer;
+  height: 3px;
+  min-width: 0
+}
+
+.epv {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(120, 180, 255, .8);
+  min-width: 26px;
+  font-weight: 600;
+  text-align: right
+}
+
+input[type=range].scrub-src {
+  position: absolute;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none
+}
+
+.scrub-val {
+  cursor: ns-resize;
+  user-select: none;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .1);
+  display: inline-block
+}
+
+.scrub-val:hover {
+  background: rgba(255, 255, 255, .11);
+  border-color: rgba(255, 255, 255, .22)
+}
+
+.scrub-edit-inp {
+  width: 44px;
+  font-size: inherit;
+  font-weight: inherit;
+  color: #fff;
+  background: rgba(120, 180, 255, .12);
+  border: 1px solid rgba(120, 180, 255, .6);
+  border-radius: 3px;
+  padding: 1px 3px;
+  text-align: right;
+  outline: none
+}
+
+.fx-sec {
+  background: rgba(0, 0, 0, .25);
+  border-radius: 4px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid rgba(255, 255, 255, .06)
+}
+
+.fx-title {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 160, 60, .5);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 1px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none
+}
+
+.fx-arrow {
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  opacity: .6
+}
+
+.step-label.collapsible {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none
+}
+
+.syn-name {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 3px;
+  padding: 3px 5px;
+  font-size: calc(8px * var(--ts, 1));
+  color: #fff;
+  width: 100%;
+  outline: none
+}
+
+.syn-prev {
+  width: 56px;
+  height: 56px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: #0d0d0d;
+  flex-shrink: 0
+}
+
+.syn-prev canvas {
+  width: 100%;
+  height: 100%;
+  display: block
+}
+
+.syn-top-row {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start
+}
+
+.syn-top-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45)
+}
+
+.color-sw {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0
+}
+
+.color-sw input[type=color] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: none;
+  padding: 0
+}
+
+.syn-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 5px 9px;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+  flex-shrink: 0
+}
+
+.sbtn {
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: calc(8px * var(--ts, 1));
+  cursor: pointer;
+  border: 1px solid
+}
+
+.sbtn.c {
+  background: transparent;
+  border-color: rgba(255, 255, 255, .1);
+  color: rgba(255, 255, 255, .45)
+}
+
+.sbtn.a {
+  background: rgba(80, 220, 120, .1);
+  border-color: rgba(80, 220, 120, .3);
+  color: rgba(80, 220, 120, .8)
+}
+
+

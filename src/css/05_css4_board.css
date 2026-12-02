@@ -1,0 +1,187 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟨 CSS 4 — BOARD (stage)
+ * .stage holds the .board. Inside the board: #oa (output area, scaled by the zoom), .ust-canvas (item canvases),
+ * .meta-layer (point dots / frames), .box-select, the edge tabs (.board-tab) and .synth-host (layer that hosts the USTp editor).
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0
+}
+
+.board {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background-color: #030305;
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 31px, rgba(255, 255, 255, .025) 31px, rgba(255, 255, 255, .025) 32px), repeating-linear-gradient(90deg, transparent, transparent 31px, rgba(255, 255, 255, .025) 31px, rgba(255, 255, 255, .025) 32px)
+}
+
+#oa {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 0 0 3px rgba(0, 0, 0, .6), 0 12px 50px rgba(0, 0, 0, .85)
+}
+
+.ust-canvas {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  transform-origin: center center
+}
+
+.meta-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 1s ease
+}
+
+.meta-layer.vis {
+  opacity: 1;
+  transition: opacity .08s ease
+}
+
+.pt-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .25);
+  transform: translate(-50%, -50%);
+  pointer-events: all;
+  cursor: pointer;
+  z-index: 2
+}
+
+.pt-dot.occ {
+  background: rgba(80, 220, 120, .4)
+}
+
+.pt-dot.sel {
+  background: rgba(255, 200, 60, .85);
+  outline: 2px solid rgba(255, 200, 60, .3);
+  outline-offset: 2px
+}
+
+.pt-frame {
+  position: absolute;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  transform: translate(-50%, -50%);
+  pointer-events: all;
+  cursor: pointer;
+  z-index: 3
+}
+
+.pt-frame.occ {
+  border-color: rgba(120, 180, 255, .2)
+}
+
+.pt-frame.sel {
+  border-color: rgba(255, 200, 60, .9);
+  box-shadow: 0 0 0 1px rgba(255, 200, 60, .9), 0 0 12px rgba(255, 200, 60, .3)
+}
+
+.pt-frame.drop {
+  border-color: rgba(255, 200, 60, .95);
+  background: rgba(255, 200, 60, .07)
+}
+
+.pt-frame.box-sel {
+  border-color: rgba(120, 200, 255, .9);
+  box-shadow: 0 0 0 1px rgba(120, 200, 255, .9)
+}
+
+.pt-kill {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: rgba(255, 255, 255, .45);
+  font-size: calc(8px * var(--ts, 1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4
+}
+
+.pt-kill:hover {
+  background: #c00;
+  color: #fff
+}
+
+.box-select {
+  position: absolute;
+  border: 1px solid rgba(120, 200, 255, .6);
+  background: rgba(120, 200, 255, .08);
+  pointer-events: none;
+  z-index: 5;
+  display: none
+}
+
+.board-tab {
+  position: absolute;
+  z-index: 30;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer
+}
+
+.board-tab:hover {
+  background: rgba(255, 255, 255, .18)
+}
+
+.board-tab span {
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  pointer-events: none
+}
+
+.tab-cat {
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 40px;
+  border-radius: 0 4px 4px 0;
+  border-left: none
+}
+
+.tab-out {
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 40px;
+  border-radius: 4px 0 0 4px;
+  border-right: none
+}
+
+.tab-bot {
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 48px;
+  height: 10px;
+  border-radius: 4px 4px 0 0;
+  border-bottom: none
+}
+

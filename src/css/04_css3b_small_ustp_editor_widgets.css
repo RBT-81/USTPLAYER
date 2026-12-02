@@ -1,0 +1,112 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟧 CSS 3b — SMALL USTp-EDITOR WIDGETS (declared here historically)
+ * Play/pause button of the preview, the Position pad (anchor) and the link toggle.
+ * The two .pi-btn hover rules at the end of this group belong to the catalogue tiles above.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.syn-play-btn {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .7);
+  cursor: pointer;
+  z-index: 2
+}
+
+.syn-play-btn:hover {
+  background: rgba(0, 0, 0, .85);
+  color: #fff
+}
+
+.anchor-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 2px
+}
+
+.anchor-pad {
+  width: 56px;
+  height: 56px;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 4px;
+  position: relative;
+  cursor: crosshair;
+  flex-shrink: 0
+}
+
+.anchor-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8b5cf6;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 4px rgba(139, 92, 246, .8)
+}
+
+.anchor-vals {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: max(8px, calc(7px * var(--ts, 1)))
+}
+
+.link-btn {
+  width: 18px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(8px * var(--ts, 1));
+  border-radius: 3px;
+  cursor: pointer;
+  color: rgba(255, 255, 255, .45);
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .08)
+}
+
+.link-btn.on {
+  color: rgba(120, 180, 255, .9);
+  background: rgba(120, 180, 255, .12);
+  border-color: rgba(120, 180, 255, .4)
+}
+
+.pi-btn:hover {
+  color: #fff;
+  background: rgba(0, 0, 0, .9)
+}
+
+.pi-btn.del:hover {
+  color: rgba(255, 80, 80, .9)
+}
+
+.trash {
+  margin: 4px;
+  border: 1.5px dashed rgba(255, 80, 80, .1);
+  border-radius: 5px;
+  padding: 4px;
+  text-align: center;
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 80, 80, .18);
+  transition: all .15s;
+  flex-shrink: 0
+}
+
+.trash.hot {
+  border-color: rgba(255, 80, 80, .75);
+  background: rgba(255, 40, 40, .08);
+  color: rgba(255, 100, 80, .85)
+}
+
+

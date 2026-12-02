@@ -1,0 +1,280 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟫 CSS 9b — USTa EDITOR (tools, canvas, timeline, onion skin)
+ * Left tool column, drawing area, frame timeline / thumbnails, onion-skin controls and the export column.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.ae-tools {
+  width: 46px;
+  flex-shrink: 0;
+  border-right: 1px solid rgba(255, 255, 255, .07);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  gap: 5px;
+  background: #111;
+  overflow-y: auto
+}
+
+.tool-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: calc(15px * var(--ts, 1));
+  transition: all .12s
+}
+
+.tool-btn:hover {
+  background: rgba(255, 255, 255, .1)
+}
+
+.tool-btn.on {
+  background: rgba(180, 130, 255, .15);
+  border-color: rgba(180, 130, 255, .4)
+}
+
+.tool-sep {
+  width: 24px;
+  height: 1px;
+  background: rgba(255, 255, 255, .07)
+}
+
+.ae-canvas-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--board-bg, #080808)
+}
+
+.ae-canvas-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center
+}
+
+.canvas-bg-el {
+  position: absolute;
+  background: var(--board-bg, #080808);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .08)
+}
+
+#onion-canvas {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0
+}
+
+#draw-canvas {
+  position: absolute;
+  z-index: 1;
+  cursor: crosshair;
+  touch-action: none
+}
+
+.ae-timeline {
+  flex-shrink: 0;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  background: #111;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px
+}
+
+.tl-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap
+}
+
+.tl-btns {
+  display: flex;
+  gap: 3px
+}
+
+.tl-btn {
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .04);
+  font-size: calc(10px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  cursor: pointer;
+  transition: all .12s
+}
+
+.tl-btn:hover {
+  background: rgba(255, 255, 255, .09);
+  color: #fff
+}
+
+.onion-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.onion-tog {
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 100, 100, .2);
+  background: rgba(255, 100, 100, .06);
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 100, 100, .5);
+  cursor: pointer
+}
+
+.onion-tog.on {
+  background: rgba(255, 100, 100, .15);
+  border-color: rgba(255, 100, 100, .4);
+  color: rgba(255, 100, 100, .8)
+}
+
+.onion-num {
+  width: 24px;
+  text-align: center;
+  padding: 1px 2px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .04);
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .5);
+  cursor: pointer
+}
+
+.fps-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.fps-row input {
+  width: 36px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-size: calc(9px * var(--ts, 1));
+  color: #fff;
+  text-align: center;
+  outline: none
+}
+
+.frames-strip {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  padding: 1px
+}
+
+.frame-thumb {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1.5px solid rgba(255, 255, 255, .1);
+  background: #1a1a1a;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden
+}
+
+.frame-thumb canvas {
+  width: 100%;
+  height: 100%;
+  display: block
+}
+
+.frame-thumb.active {
+  border-color: rgba(180, 130, 255, .7)
+}
+
+.frame-num {
+  position: absolute;
+  bottom: 1px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: max(8px, calc(7px * var(--ts, 1)));
+  color: rgba(255, 255, 255, .45);
+  pointer-events: none
+}
+
+.add-frame-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .03);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(20px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.add-frame-btn:hover {
+  border-color: rgba(180, 130, 255, .4);
+  color: rgba(180, 130, 255, .6)
+}
+
+.ae-right {
+  width: 170px;
+  flex-shrink: 0;
+  border-left: 1px solid rgba(255, 255, 255, .07);
+  display: flex;
+  flex-direction: column;
+  padding: 9px;
+  gap: 7px;
+  background: #111;
+  overflow-y: auto
+}
+
+.ae-rt {
+  font-size: calc(8px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 2px
+}
+
+.ae-rrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(255, 255, 255, .45)
+}
+
+.ae-rrow input[type=range] {
+  flex: 1;
+  accent-color: rgba(180, 130, 255, .8);
+  cursor: pointer
+}
+
+.ae-rv {
+  font-size: calc(9px * var(--ts, 1));
+  color: rgba(180, 130, 255, .8);
+  min-width: 26px;
+  text-align: right;
+  font-weight: 600
+}
+

@@ -1,0 +1,60 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * 🟧 CSS 4k — RECALL ARROWS (v44): a small arrow at the right edge of the screen for every hidden window
+ * ════════════════════════════════════════════════════════════════════════════ */
+.win-tray {
+  position: fixed;
+  right: 0;
+  top: 120px;
+  z-index: 3100;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end
+}
+
+.win-tray:empty {
+  display: none
+}
+
+.tray-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  max-width: 20px;
+  padding: 0 8px 0 6px;
+  background: rgba(28, 28, 28, .96);
+  border: 1px solid rgba(45, 140, 235, .6);
+  border-right: none;
+  border-radius: 6px 0 0 6px;
+  color: rgba(120, 180, 255, .95);
+  font-size: calc(11px * var(--ts, 1));
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .6);
+  transition: max-width .18s, background .12s
+}
+
+.tray-tab:hover {
+  max-width: 260px;
+  color: #fff;
+  background: rgba(45, 140, 235, .38)
+}
+
+.tt-arrow {
+  font-size: calc(16px * var(--ts, 1));
+  line-height: 1;
+  flex-shrink: 0
+}
+
+.tt-label {
+  opacity: 0;
+  transition: opacity .15s
+}
+
+.tray-tab:hover .tt-label {
+  opacity: 1
+}
+
+

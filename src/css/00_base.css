@@ -1,0 +1,17 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * UST PLAYER — STYLESHEET
+ *
+ * Sections (search "CSS <n>"):  1 base  2 top bar  3 catalogue  4 board  5 output panel  6 bottom bar
+ *   7 USTp editor panel  8 drag ghost  9 USTa editor  10 curve editor
+ *
+ * Colour language (dark UI, one accent per meaning):
+ *   blue   #7ab4ff / rgba(120,180,255)  selection, active tab, curve "in" handle
+ *   amber  rgba(255,200,60)             tempo / BPM;  #e0b23d = SOLO button
+ *   orange #ffb464                      curve "out" handle;  master vibration slider
+ *   purple rgba(180,130,255)            USTa editor + particles
+ *   teal   rgba(100,220,180)            deformation FX
+ *   red    #d0524a                      MUTE / delete
+ * Font sizes are tiny on purpose (6-11 px): the panels are dense tool windows.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+

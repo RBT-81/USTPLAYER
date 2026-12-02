@@ -1,0 +1,42 @@
+/* ═══ CSS 27 — GRAPH PANEL (v120, SECTION 93): same look as the floating windows (.fwin) and the toggle buttons ═══ */
+.gr-panel { position: fixed; z-index: 9000; width: 400px; max-height: 78vh; display: flex; flex-direction: column; background: #111; border: 1px solid rgba(255, 255, 255, .15); border-radius: 6px; box-shadow: 0 8px 30px rgba(0, 0, 0, .6); color: rgba(255, 255, 255, .8); font-size: calc(10px * var(--ts, 1)) }
+.gr-h { display: flex; align-items: baseline; gap: 8px; padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, .1); cursor: move; user-select: none }
+.gr-t { font-weight: 600; color: rgba(120, 180, 255, .9) }
+.gr-sub { flex: 1; color: rgba(255, 255, 255, .35); font-size: .9em }
+.gr-x { cursor: pointer; padding: 0 4px; color: rgba(255, 255, 255, .5) }
+.gr-x:hover { color: #fff }
+.gr-filt { display: flex; flex-wrap: wrap; gap: 3px; padding: 5px 8px; border-bottom: 1px solid rgba(255, 255, 255, .08) }
+.gr-k { padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .12); cursor: pointer; color: rgba(255, 255, 255, .55) }
+.gr-k.on { background: rgba(120, 180, 255, .12); border-color: rgba(120, 180, 255, .35); color: rgba(120, 180, 255, .9) }
+.gr-q { flex: 1; min-width: 80px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); border-radius: 4px; color: #ddd; padding: 2px 5px; font-size: inherit }
+.gr-list { flex: 1; overflow: auto; padding: 4px 0 }
+.gr-n { margin-bottom: 2px }
+.gr-nh { display: flex; align-items: center; gap: 5px; padding: 3px 8px; cursor: pointer; color: rgba(255, 255, 255, .75); background: rgba(255, 255, 255, .03) }
+.gr-nh:hover { background: rgba(255, 255, 255, .07) }
+.gr-tw { width: 9px; color: rgba(255, 255, 255, .4) }
+.gr-dot { width: 8px; height: 8px; border-radius: 50% }
+.gr-id { margin-left: auto; color: rgba(255, 255, 255, .25); font-family: ui-monospace, monospace; font-size: .9em }
+.gr-p { display: grid; grid-template-columns: 1fr 92px 64px 18px; align-items: center; gap: 5px; padding: 2px 8px 2px 22px }
+.gr-p:hover { background: rgba(255, 255, 255, .04) }
+.gr-p.lk .gr-pl { color: rgba(120, 180, 255, .9) }
+.gr-pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: copy }
+.gr-pl i { color: rgba(255, 255, 255, .3); font-style: normal }
+.gr-pl.cp { color: #9f9 !important }
+.gr-pc { display: flex; justify-content: flex-end }
+.gr-pc select, .gr-lk select, .gr-op, .gr-url { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); border-radius: 4px; color: #ddd; font-size: inherit; max-width: 100% }
+.gr-op { width: 64px }
+.gr-op.on { border-color: rgba(120, 180, 255, .45); color: rgba(120, 180, 255, .9) }
+.gr-m { text-align: center; border: 1px solid rgba(255, 255, 255, .12); border-radius: 3px; cursor: pointer; color: rgba(255, 255, 255, .4); font-size: .85em; line-height: 14px }
+.gr-m.on { color: #fc6; border-color: rgba(255, 200, 100, .5) }
+.gr-m.learn { color: #000; background: #fc6; animation: grBlink .6s infinite alternate }
+@keyframes grBlink { to { opacity: .4 } }
+.gr-lk { display: flex; align-items: center; gap: 4px; padding: 1px 8px 4px 34px; color: rgba(255, 255, 255, .45) }
+.gr-base { margin-left: auto; color: rgba(255, 255, 255, .3) }
+.gr-empty { padding: 14px; color: rgba(255, 255, 255, .35); text-align: center }
+.gr-foot { border-top: 1px solid rgba(255, 255, 255, .1); padding: 5px 8px; display: flex; flex-direction: column; gap: 4px }
+.gr-fr { display: flex; align-items: center; gap: 5px }
+.gr-fr b { width: 34px; font-weight: 600; color: rgba(255, 255, 255, .5) }
+.gr-url { flex: 1; padding: 2px 4px }
+.gr-st { color: rgba(255, 255, 255, .4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 }
+html.tab .gr-panel { width: min(520px, 96vw); font-size: 13px }
+html.tab .gr-p { grid-template-columns: 1fr 120px 80px 28px; padding-top: 6px; padding-bottom: 6px }
