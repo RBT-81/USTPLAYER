@@ -10,7 +10,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 const GRP = { open: false, kind: '', q: '', fold: {}, el: null, x: null, y: 70 };
 const grEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const GR_KINDS = [['', 'Tout'], ['transport', 'Transport'], ['op', 'Op.'], ['fx', 'FX'], ['plane', 'Plans'], ['point', 'Points']];
+const GR_KINDS = [['', 'Tout'], ['transport', 'Transport'], ['op', 'Op.'], ['fx', 'FX'], ['plane', 'Plans'], ['point', 'Points'], ['u2live', 'USTp.2 vivants']];
 const GR_MODES = [['plage', 'Plage a → b'], ['bip', '± autour'], ['add', '+ ajoute'], ['mul', '× multiplie']];
 
 function grBuild() {

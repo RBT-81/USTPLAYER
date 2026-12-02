@@ -77,6 +77,7 @@ window.__ustPump = () => { const g = loopNext._go; if (g) g(); };
     dA(c.getContext('2d'), c.width, u, onB ? fxGi(+c.dataset.i) : {}, a?.color);
   }));
   uiL.forEach(u => u.playT = (u.playT || 0) + dt * (u.fps || 25));
+  u2LiveTick(dt);   // v121: live USTp.2 signs (SECTION 17g, USTp.2 host)
   uiL.forEach(u => u.cvs.forEach(c => {
     if (!c.isConnected || (catList && c.classList.contains('cat-canvas'))) return;
     const onB = c.classList.contains('ust-canvas'),

@@ -1,5 +1,21 @@
 # Changelog
 
+## v121 — USTp.2 v0.12: the time of the sign, automatic generation, live signs
+- **Neutre › signe › neutre** (USTp.2, default for the generator): the cycle opens on the neutral form, releases the physics
+  (entrance), lets the sign play, draws the forms back to the neutral form (exit, damped: no overshoot) and holds it — the last
+  image is the first one, the loop has no seam (tested: 0 px between the start and the end of the cycle). Entrance / exit
+  adjustable, « Forme neutre = maintenant », the three times drawn on the timeline. Broken links are mended and dust swept at
+  the holds; objects animated by keys keep their keys.
+- **Time modes**: neutre › signe › neutre · cycle libre (as before) · **sans durée (vivant)** · **jouable** (timeline menu and
+  Générateur › Le signe).
+- **Automatic generation** (Générateur › Générer automatiquement): eight animated proposals by type — au hasard, par UST (the 19
+  temporal semiotic units), par matière, par lieu, par mouvement, par rapport, variations; a click adopts one (the steps are ticked,
+  everything stays editable). The scene in progress is kept while the proposals are computed.
+- **Live USTp.2 signs in the player**: a sign applied in « sans durée » mode runs as a simulation on the board (one hidden
+  instance per sign, stepped by the main loop; its frames stay as a poster). Its parameters (time, gravity and its direction,
+  wind, gusts, drag, internal energy ×, impulse, back to neutral, and the game inputs when it is playable) are graph nodes
+  `u2live:<id>`: MIDI, OSC, the remote and the operators drive them.
+
 ## v120 — general revision, phase 1
 - **Sources split + build**: the single HTML file is now built from `src/` (27 + 1 CSS files, 69 JS modules, the two embedded
   editors as plain pages) by `tools/build.py`. Output identical to v119 apart from the new modules. Standalone builds of USTp.2

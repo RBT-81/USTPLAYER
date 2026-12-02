@@ -331,7 +331,9 @@ function dA(ctx, s, usta, gFx, overrideColor) {
   ctx.save();
   fxJit(ctx, {}, gFx);
   const frames = usta.frames || [];
-  if (frames.length) {
+  const live = usta.live && typeof U2LIVE !== 'undefined' && U2LIVE.get(usta.id);   // v121: a live USTp.2 sign draws its simulation
+  if (live && live.cv) ctx.drawImage(live.cv, 0, 0, s, s);
+  else if (frames.length) {
     const fi = Math.floor(usta.playT || 0) % frames.length;
     const frame = frames[fi];
     if (frame) {

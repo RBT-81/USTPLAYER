@@ -2,9 +2,13 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>USTp.2 — v0.8</title>
+<title>USTp.2 — v0.12</title>
 <!--
- USTp.2 — ÉDITEUR / GÉNÉRATEUR (v0.4)
+ USTp.2 — ÉDITEUR / GÉNÉRATEUR (v0.12)
+ v0.12 — THE TIME OF THE SIGN: « neutre › signe › neutre » (the cycle opens on the neutral form, releases the physics, draws it back:
+   seamless loop, default for the generator), « cycle libre », or « sans durée » (live on the player's board, driven by its params,
+   a gamepad, MIDI, OSC; « Jouable » makes the form a character). AUTOMATIC GENERATION: eight animated proposals by type (au hasard,
+   par UST, par matière, par lieu, par mouvement, par rapport, variations); a click adopts one. Shared operators (src/shared).
  v0.11 — OPERATORS, precise: every value of an operator and of a link (de / à / écart / profondeur) is a number box (drag, type,
    right-click: its range) and has its own ◇: another operator can drive it (an LFO whose rate is driven by a ramp…, no loops).
  v0.10 — GÉNÉRATEUR « Nouveau… » (as USTp.1): one or several forms from the start (one / two / three / a mass; figures; size),
@@ -167,6 +171,20 @@ label.ck{display:flex;align-items:center;gap:6px;font-size:11px;color:#aaa;margi
 .sec2{margin:14px 0 5px;padding-top:8px;border-top:1px solid #2e2e2e;font-size:10.5px;font-weight:600;color:#ddd;text-transform:uppercase;letter-spacing:.07em}
 .addrow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:6px 0 2px}.addrow span{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-right:2px}.addrow button{padding:3px 7px;font-size:11px}
 #pas .ps{border:1px solid #2a2a2a;border-radius:8px;margin:0 0 8px;background:#151515}
+.gzauto{border:1px solid #2a2a2a;border-radius:8px;background:#131313;padding:8px 10px;margin:0 0 10px}
+.gzh{font-size:12px;font-weight:600;color:#ddd}
+#gzTypes button.on{background:#e8e8e8;color:#000}
+.gzprops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.gzprops:empty{display:none}
+.gzp{background:#0b0b0b;border:1px solid #2a2a2a;border-radius:6px;padding:3px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.gzp:hover{border-color:#777}
+.gzp.on{border-color:#ffd166}
+.gzp canvas{width:100%;aspect-ratio:1;display:block;background:#000;border-radius:4px}
+.gzp span{font-size:9.5px;color:#aaa;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.gzmore{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+.l3row{display:flex;gap:8px;align-items:center;font-size:11px;color:#aaa;margin-top:6px}
+.l3row input[type=range]{flex:1}
+#tTemps{width:auto!important;flex:none;max-width:190px;font-size:11px;background:#1b1b1b;color:#ddd;border:1px solid #333;border-radius:4px;padding:1px 3px}
 #pas .ps.cur{border-color:#555;background:#1b1b1b}
 #pas .ph{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;font-size:12px;font-weight:600;color:#bbb}
 #pas .ps.cur .ph{color:#fff}
@@ -278,6 +296,7 @@ body.lv-simple .adv, body.lv-simple .exp, body.lv-avance .exp{display:none!impor
         <span class="tt" id="tTime">0.00 / 4.00 s</span>
         <span style="font-size:11px;color:#999">Cycle</span><input type="number" id="tDur" min="0.5" max="60" step="0.5" value="4">
         <button id="tLoop" class="on adv" title="Le cycle boucle">Boucle</button>
+        <select id="tTemps" title="Le temps du signe : un cycle en trois temps (forme neutre › signe › forme neutre, il boucle sans couture), un cycle libre, ou sans durée (vivant : la physique tourne, pilotée par le jeu, MIDI, OSC dans le player)"><option value="boucle3">Neutre › signe › neutre</option><option value="cycle">Cycle libre</option><option value="vivant">Sans durée (vivant)</option></select>
         <button id="tAuto" class="on" title="Poser un objet (en pause) crée une clé">Auto-clé</button>
         <span class="seg" id="tViewSeg"><button data-v="cles" class="on" title="Une ligne par objet : les moments-clés (glisser pour les déplacer dans le temps)">Clés</button><button data-v="courbes" title="Les courbes de chaque valeur (X, Y, rotation, échelle…) : glisser un point, double-clic pour en ajouter">Courbes</button></span>
         <button id="tView" hidden>Clés</button>
@@ -305,6 +324,8 @@ body.lv-simple .adv, body.lv-simple .exp, body.lv-avance .exp{display:none!impor
     <div class="pane" id="pane-generateur">
       <div class="sub" style="margin-top:2px">Nouveau…</div>
       <div class="hint" style="margin:2px 0 6px">Composez le signe, une ou plusieurs formes. Chaque choix se coche et ajoute une ligne à la note ; cliquez une étape cochée pour la changer. Tout reste modifiable dans Éditer.</div>
+      <div class="gzauto" id="gzAuto"><div class="gzh">Générer automatiquement <span class="hint" style="margin:0">— huit propositions animées, cliquez pour adopter</span></div>
+        <div class="chips" id="gzTypes"></div><div class="gzprops" id="gzProps"></div></div>
       <div class="pasnote" id="pasNote"></div>
       <div id="pas"></div>
       <div class="chips" id="pasDelRow" style="margin-top:4px;justify-content:flex-end"><button id="pasDel" title="Effacer ce signe (Cmd/Ctrl+Z pour revenir)">🗑 Effacer le signe</button></div>
@@ -465,6 +486,10 @@ body.lv-simple .adv, body.lv-simple .exp, body.lv-avance .exp{display:none!impor
 </div>
 <!--@SHARED:operators-->
 <script>
+// v0.12 — state of the time modes, live sign and automatic generation (declared first: toJSON / step may run early)
+const L3 = { mode: 'cycle', on: false, a: .12, z: .3, h: .03, w: 0 };   // a = entrance, z = exit (fractions of the cycle), h = neutral hold at each end
+const LIVE = { on: false, scene: null, cv: null, input: { x: 0, y: 0, jump: false } };
+const GZ = { type: null, list: [], cur: -1, busy: false, timer: 0, tick: 0, gen: 0 };
 'use strict';
 /* =====================================================================================================================
  * 1. PARAMETERS — matter, behaviour, world. Every setting lives in ONE place.
@@ -736,6 +761,7 @@ function step(dtFrame) {
   gameControl(dtFrame);
   soundControl(dtFrame);
   const drv = animDriveBegin(), t0 = animT();
+  L3.w = L3.on && !LIVE.on ? l3W(t0 / ANIM.D) : 0;   // v0.12: neutral → sign → neutral (1 = neutral form)
   for (let it = 0; it < n; it++) {
     aggregates();
     if (drv.length) animGoals(drv, t0 + dt * (it + 1));
@@ -806,6 +832,7 @@ function step(dtFrame) {
         if (sx || sy) for (const p of b.p) if (p.w) { p.x += sx; p.y += sy; }
       }
     }
+    if (L3.w > 0) l3Pull(n);   // v0.12: towards the neutral form (entrance / exit of the cycle)
     // velocities, internal viscosity, air
     const air = Math.max(0, 1 - W.amort * dt * 3);
     for (const b of bodies) {
@@ -831,6 +858,7 @@ function step(dtFrame) {
   ablation(dtFrame);
   frameWrap();
   animDriveEnd(drv);
+  if (L3.w >= 1) l3SnapAll();   // v0.12: the holds of the cycle ARE the neutral form: the loop has no seam
   simT += dtFrame;
   ANIM.T += dtFrame;
   motionEvents(dtFrame);
@@ -1747,9 +1775,9 @@ tog('bLiens', () => (showLinks = !showLinks)); tog('bMem', () => (showMem = !sho
  * ===================================================================================================================== */
 function toJSON() {
   return { format: 'ustp2-banc', version: '0.3', dim: 2, world: Object.assign({}, W), view: Object.assign({}, view),
-    anim: { D: ANIM.D, loop: ANIM.loop }, cadre: { on: IDEO.frame, taille: IDEO.size, bord: IDEO.bord },
+    anim: { D: ANIM.D, loop: ANIM.loop }, temps: { mode: L3.mode, a: L3.a, z: L3.z }, cadre: { on: IDEO.frame, taille: IDEO.size, bord: IDEO.bord },
     mods: W.mods || null, ops: OPS.bank.filter(o => usedOp(o.id)).map(o => JSON.parse(JSON.stringify(o))), bpm: OPS.bpm,
-    bodies: bodies.map(b => ({ mods: b.mods || null, envG: b.envG ?? 1, envV: b.envV ?? 1, q: b.q || null, look: b.look || null, pinEnds: !!b.pinEnds, game: b.game || null, anim: b.anim || null, kind: b.kind, label: b.label || null, fixed: b.fixed, anchor: !!b.anchor, mat: b.mat, beh: b.beh, A0: b.A0, energy: b.energy === Infinity ? null : b.energy,
+    bodies: bodies.map(b => ({ mods: b.mods || null, envG: b.envG ?? 1, envV: b.envV ?? 1, q: b.q || null, look: b.look || null, pinEnds: !!b.pinEnds, game: b.game || null, anim: b.anim || null, kind: b.kind, label: b.label || null, fixed: b.fixed, anchor: !!b.anchor, mat: b.mat, beh: b.beh, A0: b.A0, energy: b.energy === Infinity ? null : b.energy, n3: b.n3 || null, pasSol: !!b.pasSol,
       parts: b.p.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, r: p.r, m: p.m, q: [p.qx, p.qy, p.qz] })),
       bonds: b.bonds.map(L => [L.a, L.b, L.rest, L.alive ? 1 : 0, L.bend ? 1 : 0]) })) };
 }
@@ -1765,9 +1793,11 @@ function fromJSON(o) {
     if (b.anchor && b.p.length > 2) { b.p[0].w = 0; b.p[1].w = 0; }
     if (b.pinEnds) { b.p[0].w = 0; b.p[b.p.length - 1].w = 0; }
     b.bonds = s.bonds.map(L => ({ a: L[0], b: L[1], rest: L[2], alive: !!L[3], bend: !!L[4] }));
+    if (s.n3) b.n3 = s.n3; if (s.pasSol) b.pasSol = true;   // v0.12
     bodies.push(b);
   }
   if (o.anim) { ANIM.D = o.anim.D || 4; ANIM.loop = o.anim.loop !== false; }
+  l3Mode(o.temps && o.temps.mode || 'cycle', true); if (o.temps) { L3.a = o.temps.a ?? L3.a; L3.z = o.temps.z ?? L3.z; }   // v0.12 (older scenes: the free cycle)
   if (o.cadre) { IDEO.frame = !!o.cadre.on; IDEO.size = o.cadre.taille || 500; IDEO.bord = o.cadre.bord || 'contenir'; }
   worldRows(); syncPanel();
 }
@@ -2156,6 +2186,7 @@ function drawTL() {
     c.fillStyle = major ? '#555' : '#2c2c2c'; c.fillRect(x, major ? 4 : 11, 1, major ? Hd : TL.ruler - 11);
     if (major) { c.fillStyle = '#888'; c.fillText(Math.round(t) + ' s', x + (t === 0 ? 10 : 0), 11); }
   }
+  l3DrawTL(c, Wd, Hd);   // v0.12
   const lanes = tlLanes(), tNow = animT();
   c.textAlign = 'left';
   for (const l of lanes) {
@@ -2557,6 +2588,7 @@ function readInput() {
     jump = jump || B(0); crouch = crouch || B(1) || B(13) || ay > .6; up = up || B(12);
     break;
   }
+  if (LIVE.on) { const L = LIVE.input; x = Math.max(-1, Math.min(1, x + L.x)); y = Math.max(-1, Math.min(1, y + L.y)); jump = jump || L.jump; up = up || L.y < -.5; crouch = crouch || L.y > .6; }   // v0.12: from the player
   return { x, y, jump, crouch, up, pad };
 }
 function gravityAt(b) {   // the acceleration of gravity at the body's centre (attractors + uniform field)
@@ -2968,6 +3000,12 @@ const USTP2_HOST = {
   appliquer() { return exportIdeogram(); },
   charge(scene) { if (!scene) return; PAS.g = []; PAS.b = null; PAS.done = {}; { const t = document.querySelector('#stop [data-st="editeur"]'); if (t) t.click(); } undoPush(true); fromJSON(scene); for (const b of bodies) if (b.q) applyQualities(b); sel = null; frameUI(); fitView(); syncPanel(); },
   lit() { return toJSON(); },
+  // v0.12 — LIVE SIGNS (no duration): an instance of this page per sign on the player's board, stepped by the player
+  liveStart(scene) { return liveStart(scene); },
+  liveTick(dt, res) { return liveTick(dt, res); },
+  liveParams() { return liveParams(); },
+  liveSet(k, v) { return liveSet(k, v); },
+  get tempsMode() { return L3.mode; },
 };
 function usedOp(id) {
   const ids = new Set(), add = L => { if (!L) return; ids.add(L.op); if (L.mods) Object.values(L.mods).forEach(add); };
@@ -3061,6 +3099,274 @@ function setPin(b, mode) {
 document.getElementById('pinchips').addEventListener('click', e => { const t = e.target.closest('[data-pin]'); if (!t || !sel) return; setPin(sel, t.dataset.pin); syncPanel(); });
 
 /* =====================================================================================================================
+ * v0.12 — THE TIME OF THE SIGN: three modes (timeline › menu, Générateur › Le signe)
+ *   boucle3  NEUTRE › SIGNE › NEUTRE — as in USTp.1, the sign loops without a seam: the cycle opens on the NEUTRAL FORM (the
+ *            state taken when the sign is built, or with « Forme neutre = maintenant »), the physics is released (entrance),
+ *            plays freely (the sign), then is drawn back to the neutral form (exit) and holds it a moment: the last image IS the
+ *            first one. The pull acts on the positions (the velocities follow), the broken links are mended and the dust is
+ *            swept at the holds. Objects animated by keys are left to their keys (their loop is closed by the keys).
+ *   cycle    the free cycle of the previous versions (the physics runs on, the cycle only counts the time).
+ *   vivant   no duration: in the UST Player the sign is not a sequence of images but a live simulation on the board, driven by
+ *            its parameters (gravity, wind, time…) and, when it is playable, by a gamepad, MIDI or OSC (graph of the player).
+ * ===================================================================================================================== */
+const l3Smooth = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
+/** Weight of the neutral form at the position t01 of the cycle: 1 = neutral (held), 0 = the sign plays freely. */
+function l3W(t01) {
+  const h = L3.h, a = L3.a, z = L3.z;
+  if (t01 <= h || t01 >= 1 - h) return 1;
+  if (a > 0 && t01 < h + a) return 1 - l3Smooth((t01 - h) / a);
+  if (z > 0 && t01 > 1 - h - z) return l3Smooth((t01 - (1 - h - z)) / z);
+  return 0;
+}
+const l3Keyed = b => !!(b.anim && b.anim.mode !== 'jeu' && CH.some(c => (b.anim.ch[c] || []).length > 1));
+const l3Has = b => !!(b.n3 && b.n3.p && b.n3.p.length === b.p.length && !b.dust && !l3Keyed(b));
+const r2 = v => Math.round(v * 100) / 100;
+/** The neutral form = the present state of every object (positions, velocities, links, energy). */
+function l3Capture() {
+  for (const b of bodies) {
+    if (b.dust) continue;
+    b.n3 = { p: b.p.map(p => [r2(p.x), r2(p.y), r2(p.vx || 0), r2(p.vy || 0)]), L: b.bonds.map(L => [L.rest, L.alive ? 1 : 0]), e: b.energy === Infinity ? -1 : (b.energy ?? 0) };
+  }
+}
+/** Takes the neutral form again only for the objects of the generator (after a change of place / movement). */
+function l3Recap() { if (L3.mode === 'boucle3') { l3Capture(); ANIM.T = 0; } }
+/** Per sub-step: every free object is drawn towards its neutral form, strongly near the holds (the velocities follow). */
+function l3Pull(n) {
+  const w = L3.w, exit = animT() / ANIM.D > .5, kf = exit ? w * w * .5 : w * w * w * .25, ks = 1 - Math.pow(1 - kf, 1 / n);
+  if (ks <= 0) return;
+  const kd = Math.min(1, ks * 3);
+  for (const b of bodies) {
+    if (!l3Has(b)) continue;
+    const N = b.n3.p;
+    for (let i = 0; i < b.p.length; i++) { const p = b.p[i]; if (!p.w) continue; const dx = (N[i][0] - p.x) * ks, dy = (N[i][1] - p.y) * ks; p.x += dx; p.y += dy; p.ox += dx + (p.x - dx - p.ox) * kd; p.oy += dy + (p.y - dy - p.oy) * kd; }   // moved without gaining speed (ox follows), and the own velocity damped by kd: no spring, no overshoot
+  }
+}
+/** The holds: exactly the neutral form (the loop has no seam). */
+function l3SnapAll() {
+  if (bodies.some(b => b.dust)) { bodies = bodies.filter(b => !b.dust); dustCount = 0; }
+  for (const b of bodies) {
+    if (!l3Has(b)) continue;
+    const N = b.n3;
+    b.p.forEach((p, i) => { const q = N.p[i]; p.x = p.ox = q[0]; p.y = p.oy = q[1]; p.vx = q[2]; p.vy = q[3]; });
+    if (N.L && N.L.length === b.bonds.length) b.bonds.forEach((L, i) => { L.rest = N.L[i][0]; L.alive = !!N.L[i][1]; delete L.r0; });
+    b.energy = N.e < 0 ? Infinity : N.e;
+    if (b.sq) b.sq.v = 0;
+  }
+}
+function l3Mode(m, quiet) {
+  L3.mode = m === 'boucle3' || m === 'vivant' ? m : 'cycle'; L3.on = L3.mode === 'boucle3';
+  if (L3.on) { ANIM.loop = true; const t = document.getElementById('tLoop'); if (t) t.classList.add('on'); }
+  const s = document.getElementById('tTemps'); if (s) s.value = L3.mode;
+  if (!quiet && L3.on && !bodies.some(b => b.n3)) l3Capture();
+}
+function l3DrawTL(c, Wd, Hd) {
+  if (L3.mode === 'vivant') { c.fillStyle = 'rgba(123,224,138,.06)'; c.fillRect(TL.gut, 0, Wd - TL.gut, Hd); c.fillStyle = '#7be08a'; c.textAlign = 'right'; c.fillText('sans durée — vivant (le cycle ne sert qu\'aux clés)', Wd - 10, Hd - 6); c.textAlign = 'center'; return; }
+  if (!L3.on) return;
+  const D = ANIM.D, x = u => tX(u * D), h = L3.h, a = L3.a, z = L3.z;
+  c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x(0), 0, x(h) - x(0), Hd); c.fillRect(x(1 - h), 0, x(1) - x(1 - h), Hd);
+  const g1 = c.createLinearGradient(x(h), 0, x(h + a), 0); g1.addColorStop(0, 'rgba(255,209,102,.16)'); g1.addColorStop(1, 'rgba(255,209,102,0)');
+  c.fillStyle = g1; c.fillRect(x(h), 0, x(h + a) - x(h), Hd);
+  const g2 = c.createLinearGradient(x(1 - h - z), 0, x(1 - h), 0); g2.addColorStop(0, 'rgba(255,209,102,0)'); g2.addColorStop(1, 'rgba(255,209,102,.16)');
+  c.fillStyle = g2; c.fillRect(x(1 - h - z), 0, x(1 - h) - x(1 - h - z), Hd);
+  c.fillStyle = '#a98f4f'; c.font = '9px -apple-system,Helvetica,sans-serif'; c.textAlign = 'center';
+  c.fillText('neutre', (x(0) + x(h + a)) / 2, Hd - 5); c.fillText('signe', (x(h + a) + x(1 - h - z)) / 2, Hd - 5); c.fillText('neutre', (x(1 - h - z) + x(1)) / 2, Hd - 5);
+  c.font = '10px -apple-system,Helvetica,sans-serif';
+}
+function l3Html() {
+  const b = (v, t, d, x) => `<button data-pt="${v}"${x || ''} class="${L3.mode === v && !(x && !gzIsJeu()) ? 'on' : ''}">${t}<small>${d}</small></button>`;
+  return `<div class="hint" style="margin:0 0 4px">Le temps du signe</div><div class="big">${b('boucle3', 'Neutre › signe › neutre', 'il part de la forme neutre et y revient : boucle sans couture')}${b('cycle', 'Cycle libre', 'la physique continue, le cycle compte le temps')}${b('vivant', 'Sans durée — vivant', 'sur le board : simulation en direct, réglable (MIDI, OSC)')}${b('vivant', 'Jouable', 'sans durée, piloté : manette, MIDI, OSC', ' data-jeu="1"')}</div>
+    ${L3.mode === 'boucle3' ? `<div class="l3row"><span>Entrée</span><input type="range" data-l3="a" min="0" max="45" step="1" value="${Math.round(L3.a * 100)}"><output>${Math.round(L3.a * 100)} %</output></div><div class="l3row"><span>Sortie</span><input type="range" data-l3="z" min="5" max="50" step="1" value="${Math.round(L3.z * 100)}"><output>${Math.round(L3.z * 100)} %</output></div><div class="nx"><button data-pnc="1" title="L'état présent des formes devient la forme neutre (début et fin du cycle)">◎ Forme neutre = maintenant</button></div>` : ''}<div style="height:8px"></div>`;
+}
+document.getElementById('tTemps').addEventListener('change', e => { undoPush(true); l3Mode(e.target.value); if (L3.on) { l3Capture(); ANIM.T = 0; } pasRender(); });
+const gzIsJeu = () => bodies.some(b => b.anim && b.anim.mode === 'jeu');
+/** Jouable: the first form of the sign becomes the player's character (platform style; a gravity is needed to jump). */
+function gzJouable() {
+  pasAlive(); const b = PAS.b || bodies.find(o => !o.dust && !o.fixed && o.label !== 'astre'); if (!b) return;
+  const a = ensureAnim(b); a.mode = 'jeu'; b.game = b.game || Object.assign({ style: 'plateforme' }, defOf(GAME_DEF));
+  if (!W.champ) setGravity('bas');
+  if (IDEO.bord !== 'contenir') { IDEO.bord = 'contenir'; frameUI(); }
+  flash('Jouable : flèches / ZQSD / manette ici ; dans le player : manette, MIDI, OSC (⬡ Graphe)');
+}
+
+/* =====================================================================================================================
+ * v0.12 — LIVE SIGN (mode « sans durée »): this page, loaded once per sign on the player's board, stepped by the player.
+ * ===================================================================================================================== */
+function liveStart(scene) {
+  LIVE.scene = JSON.parse(JSON.stringify(scene)); fromJSON(scene); for (const b of bodies) if (b.q) applyQualities(b);
+  L3.on = false; LIVE.on = true; if (playing) togglePlay(); ANIM.T = 0; simT = 0; EVT.length = 0; showLinks = false; resize();
+  return true;
+}
+/** One frame of the live sign: the physics advances by dt (in steps of 1/60 at most), the frame is drawn in a square canvas. */
+function liveTick(dt, res) {
+  if (!LIVE.on) return null;
+  LIVE.acc = Math.min(3 / 60, (LIVE.acc || 0) + Math.min(.1, dt) * (W.temps || 0));   // fixed steps of 1/60 (a tiny step would amplify the corrections)
+  while (LIVE.acc >= 1 / 60 - 1e-6) { step(1 / 60); LIVE.acc -= 1 / 60; }
+  if (bodies.some(b => b.p.some(p => !isFinite(p.x) || !isFinite(p.y)))) liveSet('reset');   // safety: a diverged simulation starts again from its neutral form
+  res = res || 256; const c = LIVE.cv || (LIVE.cv = document.createElement('canvas')); if (c.width !== res) c.width = c.height = res;
+  frameGrab(c.getContext('2d'), res);
+  return c;
+}
+/** Draws the ideogram frame (transparent background, no UI) into a square canvas context of side res. */
+function frameGrab(oc, res) {
+  if (!cv.width || !cv.height) resize();
+  const d = devicePixelRatio || 1, side = Math.min(cv.width, cv.height), V = { x: view.x, y: view.y, z: view.z }, lk = showLinks;
+  view.x = 0; view.y = 0; view.z = side / d / IDEO.size; EXPORTING = true; showLinks = false;
+  try { render(); oc.clearRect(0, 0, res, res); oc.drawImage(cv, (cv.width - side) / 2, (cv.height - side) / 2, side, side, 0, 0, res, res); }
+  finally { EXPORTING = false; showLinks = lk; Object.assign(view, V); }
+}
+const LIVE_P = [
+  ['temps', 'Temps', 0, 4, .01, 'w'], ['champ', 'Pesanteur', 0, 2000, 1, 'w'], ['champDir', 'Direction de la pesanteur', 0, 360, 1, 'w'],
+  ['vent', 'Vent', 0, 1500, 1, 'w'], ['ventDir', 'Direction du vent', 0, 360, 1, 'w'], ['rafale', 'Rafales', 0, 1, .01, 'w'], ['trainee', 'Traînée', 0, 1, .01, 'w'],
+  ['agit', 'Énergie interne ×', 0, 3, .01, 'k'],
+];
+function liveParams() {
+  const L = LIVE_P.map(([k, label, min, max, step, kind]) => ({ k, label, min, max, step, type: 'number', v: kind === 'w' ? +W[k] || 0 : (LIVE.agit ?? 1) }));
+  L.push({ k: 'pousse', label: 'Impulsion', type: 'trigger' }, { k: 'reset', label: 'Revenir à la forme neutre', type: 'trigger' });
+  if (gzIsJeu()) L.push({ k: 'jx', label: 'Jeu : gauche ↔ droite', type: 'number', min: -1, max: 1, step: .01, v: LIVE.input.x }, { k: 'jy', label: 'Jeu : haut ↔ bas', type: 'number', min: -1, max: 1, step: .01, v: LIVE.input.y }, { k: 'saut', label: 'Jeu : saut', type: 'bool', v: LIVE.input.jump });
+  return L;
+}
+function liveSet(k, v) {
+  if (k === 'agit') { const f = Math.max(0, +v); for (const b of bodies) { if (b.q && b.q.agi) { if (b._agi0 == null) b._agi0 = b.q.agi.v; b.q.agi.v = Math.min(1, b._agi0 * f); applyQualities(b); } } LIVE.agit = f; return; }
+  if (k === 'jx') { LIVE.input.x = +v; return; } if (k === 'jy') { LIVE.input.y = +v; return; } if (k === 'saut') { LIVE.input.jump = !!v; return; }
+  if (k === 'reset') { const sc = LIVE.scene; if (sc) { fromJSON(JSON.parse(JSON.stringify(sc))); for (const b of bodies) if (b.q) applyQualities(b); L3.on = false; } return; }
+  if (k === 'pousse') { for (const b of bodies) { if (b.dust || b.fixed || b.label === 'astre') continue; const a = Math.random() * Math.PI * 2, s = 260 + Math.random() * 200; for (const p of b.p) if (p.w) { p.vx += Math.cos(a) * s; p.vy += Math.sin(a) * s - 120; } } return; }
+  const P = LIVE_P.find(x => x[0] === k); if (P && P[5] === 'w') W[k] = +v;
+}
+
+/* =====================================================================================================================
+ * v0.12 — AUTOMATIC GENERATION (Générateur › Générer automatiquement), as « Générer » in USTp.1: eight signs drawn by a TYPE,
+ * computed in the background and shown as animated proposals (a click adopts one: the steps below are ticked, everything stays
+ * editable). A recipe = the choices of « Nouveau… » (forms, matter, place, movement, relation) + optionally a UST (the 19 temporal
+ * semiotic units, the envelopes used by « en mots » and by the sound) and a duration. Every proposal loops neutre › signe › neutre.
+ * ===================================================================================================================== */
+const GZ_TYPES = [['hasard', 'Au hasard', 'tout est tiré au sort'], ['ust', 'Par UST', 'une unité sémiotique temporelle chacune (chute, élan, freinage…)'], ['matiere', 'Par matière', 'le même signe, huit matières'], ['lieu', 'Par lieu', 'le même signe, ailleurs : flotte, tombe, sur un trait, vent…'], ['mouv', 'Par mouvement', 'la même forme, d\'autres idées de mouvement'], ['rapport', 'Par rapport', 'plusieurs formes : ensemble, canon, poursuite, choc…'], ['varie', 'Variations', 'autour du signe en cours']];
+const GZ_MATS = [['Élastique', { def: .45, ela: .8 }], ['Gelée', { def: .2, ela: .45 }], ['Amortie', { def: .5, vis: .8 }], ['Plastique', { def: .4, pla: .7 }], ['Fragile', { fra: .55 }], ['Se reconstruit', { fra: .6, rec: .7 }], ['Poreuse', { def: .5, ela: .6, por: .6 }], ['Rigide', {}]];
+const GZ_QK = ['def', 'ela', 'vis', 'pla', 'fra', 'rec', 'por'];
+function gzRng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+function gzNow() {   // the recipe of the sign in progress (or a neutral default)
+  const q = {}; const b = pasAlive();
+  if (b && b.q) for (const k of GZ_QK) if (b.q[k] && b.q[k].on) q[k] = b.q[k].v;
+  return { n: b ? PAS.n : 1, fig: b ? PAS.fig : 'surface', z: PAS.z || 1, q, qn: '', lieu: PAS.lieu || 'flotte', idee: PAS.idee || 'physique', rap: PAS.rap || 'ensemble', ust: null, D: Math.max(2, Math.min(8, ANIM.D || 4)) };
+}
+function gzLabel(R) {
+  const f = (FORM_N[R.fig] || 'Formes mêlées'), n = R.n === 1 ? f : R.n + ' × ' + f.toLowerCase();
+  const mv = R.ust ? UST[R.ust].n : (IDEES.find(x => x[0] === R.idee) || [, ''])[1], li = (LIEUX.find(x => x[0] === R.lieu) || [, ''])[1];
+  const qn = R.qn || Object.keys(R.q).map(k => (QUAL.find(x => x[0] === k) || [, k])[1].toLowerCase()).join(', ') || 'simple';
+  return n + ' · ' + qn + ' · ' + li.toLowerCase() + (mv && mv !== 'Rien de plus' ? ' · ' + mv.toLowerCase() : '') + (R.n > 1 ? ' · ' + (RAPPORTS.find(x => x[0] === R.rap) || [, ''])[1].toLowerCase() : '');
+}
+function gzRandQ(R) { const q = {}; const k = Math.floor(R() * 3); for (let i = 0; i < k; i++) { const key = GZ_QK[Math.floor(R() * GZ_QK.length)], Q = QUAL.find(x => x[0] === key); q[key] = +(Q[3] + (Q[4] - Q[3]) * (.25 + R() * .6)).toFixed(2); } return q; }
+function gzRecipes(type, seed) {
+  const R = gzRng(seed || (Math.random() * 1e9) | 0), pick = A => A[Math.floor(R() * A.length)], base = gzNow(), out = [], cl = o => JSON.parse(JSON.stringify(o));
+  const ustKeys = Object.keys(UST).filter(k => k !== 'stationnaire'), shuffled = A => A.map(v => [R(), v]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  for (let i = 0; i < 8; i++) {
+    let r = cl(base);
+    if (type === 'hasard') { r = { n: pick([1, 1, 1, 2, 2, 3, 5]), fig: pick(['point', 'surface', 'surface', 'ligne', 'volume', 'mix']), z: pick([.6, 1, 1, 1.5]), q: gzRandQ(R), lieu: pick(LIEUX.map(x => x[0])), idee: pick(IDEES.map(x => x[0])), rap: pick(RAPPORTS.map(x => x[0])), ust: R() < .35 ? pick(ustKeys) : null, D: pick([3, 4, 4, 5, 6]) }; }
+    else if (type === 'ust') { const K = (GZ.ustOrder && GZ.ustSeed === seed) ? GZ.ustOrder : (GZ.ustOrder = shuffled(ustKeys), GZ.ustSeed = seed, GZ.ustOrder); r.ust = K[i % K.length]; r.idee = 'physique'; if (r.lieu === 'traverse' || r.lieu === 'vent') r.lieu = 'flotte'; }
+    else if (type === 'matiere') { const M = GZ_MATS[i]; r.q = cl(M[1]); r.qn = M[0].toLowerCase(); if (r.idee === 'physique' && !r.ust) r.idee = r.lieu === 'flotte' ? 'bat' : 'physique'; if (r.lieu === 'flotte' && r.idee === 'physique') r.lieu = 'bord'; }
+    else if (type === 'lieu') { const L = LIEUX.map(x => x[0]); r.lieu = L[i % L.length]; if (i >= L.length) r.idee = pick(IDEES.map(x => x[0])); }
+    else if (type === 'mouv') { const I = IDEES.map(x => x[0]); if (i < I.length) { r.idee = I[i]; r.ust = null; } else { r.ust = pick(ustKeys); r.idee = 'physique'; } }
+    else if (type === 'rapport') { if (r.n < 2) r.n = 2; const Rp = RAPPORTS.map(x => x[0]); r.rap = Rp[i % Rp.length]; if (i >= Rp.length) r.n = 3; if (r.rap === 'poursuite' || r.rap === 'canon') r.idee = r.idee === 'physique' ? 'elance' : r.idee; }
+    else {   // variations: one or two choices changed, matter values moved
+      const k = 1 + Math.floor(R() * 2);
+      for (let j = 0; j < k; j++) { const w = pick(['fig', 'lieu', 'idee', 'q', 'z', 'rap', 'D']);
+        if (w === 'fig') r.fig = pick(['point', 'surface', 'ligne', 'volume']); if (w === 'lieu') r.lieu = pick(LIEUX.map(x => x[0])); if (w === 'idee') r.idee = pick(IDEES.map(x => x[0]));
+        if (w === 'z') r.z = pick([.6, 1, 1.5]); if (w === 'rap') r.rap = pick(RAPPORTS.map(x => x[0])); if (w === 'D') r.D = pick([3, 4, 5, 6]);
+        if (w === 'q') { for (const key in r.q) r.q[key] = +Math.max(0, Math.min(1, r.q[key] + (R() - .5) * .4)).toFixed(2); if (R() < .5) Object.assign(r.q, gzRandQ(R)); } }
+    }
+    out.push(r);
+  }
+  return out;
+}
+/** Builds a recipe as the sign of the generator (the steps below are ticked). */
+function gzApply(r) {
+  Object.assign(PAS, { n: r.n, fig: r.fig, z: r.z || 1, lieu: r.lieu, idee: r.idee, rap: r.rap, q: null, words: '' });
+  if (L3.mode === 'cycle') l3Mode('boucle3', true);
+  gzBuild(); ANIM.D = r.D || 4; ANIM.loop = true; { const td = document.getElementById('tDur'); if (td) td.value = ANIM.D; }
+  for (const o of PAS.g) {
+    o.q = o.q || qFromMat(o);
+    for (const k of GZ_QK) { if (!o.q[k]) continue; const on = r.q[k] != null && (k !== 'por' || o.kind === 'surface' || o.kind === 'volume'); o.q[k].on = on; if (on) o.q[k].v = r.q[k]; }
+    applyQualities(o);
+  }
+  PAS.q = PAS.b ? JSON.parse(JSON.stringify(PAS.b.q)) : null;
+  if (r.ust) PAS.g.forEach((o, k) => gzUst(o, r.ust, ANIM.D, k));
+  l3Capture(); ANIM.T = 0; EVT.length = 0;
+  const qn = r.qn || Object.keys(r.q).map(k => (QUAL.find(x => x[0] === k) || [, k])[1].toLowerCase()).join(', ');
+  PAS.done = { formes: PAS.n === 1 ? FORM_N[figOf(0)] : NBR.find(x => x[0] === PAS.n)[1] + ', ' + FIG.find(x => x[0] === PAS.fig)[3], matiere: qn || 'simple', lieu: (LIEUX.find(x => x[0] === r.lieu) || [, ''])[1].toLowerCase(),
+    mouv: r.ust ? 'UST : ' + UST[r.ust].n.toLowerCase() : (IDEES.find(x => x[0] === r.idee) || [, ''])[1].toLowerCase() + (PAS.n > 1 ? ', ' + (RAPPORTS.find(x => x[0] === r.rap) || [, ''])[1].toLowerCase() : '') };
+  PAS.open = null;
+}
+/** A UST as keys on one form (the envelope of « en mots »), closed on the neutral form; in canon, shifted for each form. */
+function gzUst(o, key, D, k) {
+  const sU = document.getElementById('sUST'), sb = document.getElementById('sBoucle'), prev = sU.value, pb = sb.checked, fl = ANIM.msg;
+  sU.value = key; sb.checked = true; SND.wordMat = null; SND.wordPoro = false;
+  const frames = []; for (let t = 0; t <= D + 1e-6; t += 1 / 30) frames.push({ t, amp: 0, f: 0, grain: 0, bright: 0 });
+  SND.last = { words: true, frames: [] };
+  try { sndBake(frames, D, [], null, o); } finally { sU.value = prev; sb.checked = pb; ANIM.msg = fl; }
+  if (PAS.rap === 'canon' && o.anim && k) { for (const c of CH) (o.anim.ch[c] || []).forEach(q => { q.t = ((q.t + k * .18 * D) % D + D) % D; }); CH.forEach(c => o.anim.ch[c] && o.anim.ch[c].sort((p, q) => p.t - q.t)); }
+  SND.last = null;
+}
+function gzTypesRender() {
+  const box = document.getElementById('gzTypes'); if (!box) return;
+  box.innerHTML = GZ_TYPES.map(([k, t, d]) => `<button data-gt="${k}" title="${d}" class="${GZ.type === k ? 'on' : ''}">${t}</button>`).join('');
+}
+/** Computes eight proposals of a type: each recipe is built, played over one cycle and filmed in small images (the scene of
+ *  the user is put back afterwards). The proposals then loop in their cards. */
+async function gzPropose(type, seed) {
+  if (GZ.busy) return;
+  GZ.type = type; gzTypesRender();
+  const list = gzRecipes(type, seed), box = document.getElementById('gzProps'), gen = ++GZ.gen;
+  GZ.list = list.map(r => ({ r, frames: [], label: gzLabel(r) })); GZ.cur = -1;
+  box.innerHTML = GZ.list.map((p, i) => `<div class="gzp" data-gi="${i}" title="${p.label.replace(/"/g, '&quot;')}"><canvas width="96" height="96"></canvas><span>${p.label}</span></div>`).join('') + `<div class="gzmore"><span class="hint" id="gzMsg" style="margin:0 auto 0 0">Calcul des propositions…</span><button data-gmore="1">↻ Huit autres</button></div>`;
+  const snap = toJSON(), V = Object.assign({}, view), wasP = playing, T0 = ANIM.T, gIdx = PAS.g.map(b => bodies.indexOf(b)), selIdx = bodies.indexOf(sel);
+  const pasKeep = { n: PAS.n, fig: PAS.fig, z: PAS.z, lieu: PAS.lieu, idee: PAS.idee, rap: PAS.rap, q: PAS.q, words: PAS.words, done: Object.assign({}, PAS.done), open: PAS.open }, l3Keep = { mode: L3.mode, a: L3.a, z: L3.z }, msg = ANIM.msg;
+  GZ.busy = true; if (playing) togglePlay();
+  const fps = 12, sub = 5, res = 96;
+  try {
+    for (let i = 0; i < GZ.list.length; i++) {
+      if (gen !== GZ.gen) break;
+      const P = GZ.list[i];
+      try {
+        gzApply(P.r); if (playing) togglePlay();
+        const N = Math.max(8, Math.round(ANIM.D * fps)); ANIM.T = 0; l3SnapAll(); EVT.length = 0;
+        for (let k = 0; k < N; k++) {
+          if (k) for (let j = 0; j < sub; j++) step(1 / 60);
+          const c = document.createElement('canvas'); c.width = c.height = res; frameGrab(c.getContext('2d'), res); P.frames.push(c);
+        }
+      } catch (e) { console.warn('proposition', i, e); P.err = true; }
+      const cnv = box.querySelector(`[data-gi="${i}"] canvas`); if (cnv && P.frames[0]) cnv.getContext('2d').drawImage(P.frames[0], 0, 0);
+      const m = document.getElementById('gzMsg'); if (m) m.textContent = 'Calcul ' + (i + 1) + ' / 8…';
+      await new Promise(r => setTimeout(r, 0));
+    }
+  } finally {
+    fromJSON(snap); Object.assign(view, V); ANIM.T = T0; ANIM.msg = msg;
+    Object.assign(PAS, pasKeep); PAS.g = gIdx.map(i => bodies[i]).filter(Boolean); PAS.b = PAS.g[0] || null; sel = bodies[selIdx] || null;
+    L3.mode = l3Keep.mode; L3.on = L3.mode === 'boucle3'; L3.a = l3Keep.a; L3.z = l3Keep.z; l3Mode(L3.mode, true);
+    GZ.busy = false; if (wasP && !playing) togglePlay();
+    syncPanel(); pasRender();
+  }
+  const m = document.getElementById('gzMsg'); if (m) m.textContent = 'Cliquez une proposition pour l\'adopter';
+  gzAnimate();
+}
+function gzAnimate() {
+  clearInterval(GZ.timer);
+  GZ.timer = setInterval(() => {
+    const box = document.getElementById('gzProps'); if (!box || !box.offsetParent) return;
+    GZ.tick++;
+    GZ.list.forEach((P, i) => { if (!P.frames.length) return; const c = box.querySelector(`[data-gi="${i}"] canvas`); if (!c) return; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(P.frames[GZ.tick % P.frames.length], 0, 0); });
+  }, 1000 / 12);
+}
+document.getElementById('gzAuto').addEventListener('click', e => {
+  const t = e.target.closest('[data-gt]'); if (t) { gzPropose(t.dataset.gt); return; }
+  if (e.target.closest('[data-gmore]')) { if (GZ.type) gzPropose(GZ.type); return; }
+  const p = e.target.closest('[data-gi]'); if (!p || GZ.busy) return;
+  const i = +p.dataset.gi, P = GZ.list[i]; if (!P) return;
+  undoPush(true); gzApply(P.r); GZ.cur = i;
+  document.querySelectorAll('#gzProps .gzp').forEach((x, j) => x.classList.toggle('on', j === i));
+  if (!playing) togglePlay(); syncPanel(); pasRender(); flash('Adopté : ' + P.label);
+});
+gzTypesRender();
+
+/* =====================================================================================================================
  * GÉNÉRATEUR — « Nouveau… », as in USTp.1: a sign is composed choice after choice, ONE OR SEVERAL forms from the start.
  * Each step is ticked when done and writes a line of the note (the « programme ») ; a ticked step can be reopened. The forms
  * share matter, place and movement (with a relation between them when there are several). Everything stays editable in Éditer;
@@ -3094,6 +3400,7 @@ function gzBuild() {   // (re)builds the group with its forms, then puts back ma
     PAS.g.push(b);
   }
   PAS.b = PAS.g[0]; sel = PAS.b; gzLieu(); gzMouv(); fitView(); syncPanel();
+  if (L3.mode === 'cycle') l3Mode('boucle3'); l3Capture(); ANIM.T = 0;   // v0.12: a sign of the generator loops in three times by default
   if (!playing) togglePlay();
 }
 function gzLieu() {
@@ -3155,7 +3462,7 @@ function pasBody(k) {
       ${PAS.n > 1 ? `<div class="hint" style="margin:8px 0 4px">Entre les formes</div>${big(RAPPORTS, 'pr', PAS.rap)}` : ''}
       <div class="hint" style="margin:8px 0 4px">Ou en mots</div><textarea id="pasTxt" rows="2" style="width:100%;box-sizing:border-box" placeholder="« une goutte lourde qui tombe puis se brise »">${PAS.words}</textarea><div class="nx"><span class="hint" id="pasMInfo" style="margin:0 auto 0 0"></span><button data-pw="1">Animer en mots</button><button class="go" data-pnext="mouv">Suivant →</button></div>
       <div class="hint" style="margin-top:6px">Enregistrer un geste, interpréter un son, poser des clés : Éditer › Mouvement › Animé.</div>`,
-    fin: () => `<div class="big"><button data-pe="voir">▶ Regarder en boucle<small>depuis le début du cycle</small></button><button data-pe="editer">Affiner dans Éditer<small>clés, courbes, épaisseur, couleur…</small></button><button data-pe="neuf">↺ Recommencer<small>un nouveau signe</small></button>${OPS.host ? `<button data-pe="appl" class="go">✓ Appliquer<small>le signe part au catalogue du player</small></button>` : `<button data-pe="export" class="go">⇩ Exporter pour le board<small>séquence PNG transparente</small></button>`}</div>`,
+    fin: () => l3Html() + `<div class="big"><button data-pe="voir">▶ Regarder en boucle<small>depuis le début du cycle</small></button><button data-pe="editer">Affiner dans Éditer<small>clés, courbes, épaisseur, couleur…</small></button><button data-pe="neuf">↺ Recommencer<small>un nouveau signe</small></button>${OPS.host ? `<button data-pe="appl" class="go">✓ Appliquer<small>le signe part au catalogue du player</small></button>` : `<button data-pe="export" class="go">⇩ Exporter pour le board<small>séquence PNG transparente</small></button>`}</div>`,
   };
   return L[k]();
 }
@@ -3183,11 +3490,11 @@ document.getElementById('pas').addEventListener('click', e => {
   if (d.pz) { undoPush(true); PAS.z = +d.pz; gzBuild(); PAS.open = 'formes'; pasRender(); return; }
   if (d.pq) { undoPush(true); if (!b.q) b.q = qFromMat(b); b.q[d.pq].on = !b.q[d.pq].on; PAS.q = JSON.parse(JSON.stringify(b.q)); for (const o of PAS.g) { if (o === b) continue; const keep = o.q && o.q.agi, keepC = o.q && o.q.cha; o.q = JSON.parse(JSON.stringify(PAS.q)); if (keep) o.q.agi = keep; if (keepC) o.q.cha = keepC; applyQualities(o); } applyQualities(b); PAS.open = 'matiere'; pasRender(); syncPanel(); return; }
   if (d.pqok) { PAS.q = JSON.parse(JSON.stringify(b.q)); const nm = QUAL.filter(Q => Q[0] !== 'dens' && Q[0] !== 'agi' && Q[0] !== 'cha' && b.q && b.q[Q[0]] && b.q[Q[0]].on).map(Q => Q[1].toLowerCase()); pasMark('matiere', nm.length ? nm.join(', ') : 'simple'); return; }
-  if (d.pl) { undoPush(true); PAS.lieu = d.pl; gzLieu(); gzMouv(); sel = b; syncPanel(); if (!playing) togglePlay(); pasMark('lieu', T.firstChild.textContent.trim().toLowerCase()); return; }
+  if (d.pl) { undoPush(true); PAS.lieu = d.pl; gzLieu(); gzMouv(); l3Recap(); sel = b; syncPanel(); if (!playing) togglePlay(); pasMark('lieu', T.firstChild.textContent.trim().toLowerCase()); return; }
   if (d.pi || d.pr) {
     undoPush(true); if (d.pi) PAS.idee = d.pi; if (d.pr) PAS.rap = d.pr;
     if (PAS.idee === 'tombe' || d.pi) gzLieu();
-    gzMouv(); syncPanel(); if (!playing) togglePlay();
+    gzMouv(); l3Recap(); syncPanel(); if (!playing) togglePlay();
     const it = (IDEES.find(x => x[0] === PAS.idee) || [, ''])[1].toLowerCase(), ra = PAS.n > 1 ? ', ' + (RAPPORTS.find(x => x[0] === PAS.rap) || [, ''])[1].toLowerCase() : '';
     PAS.done.mouv = it + ra; PAS.open = 'mouv'; pasRender(); return;
   }
@@ -3204,6 +3511,8 @@ document.getElementById('pas').addEventListener('click', e => {
     SND.last.words = true; sel = PAS.b;
     pasMark('mouv', 'en mots : ' + (W2.ust ? UST[W2.ust].n : W2.hits.join(', '))); return;
   }
+  if (d.pt) { undoPush(true); l3Mode(d.pt); if (d.pt === 'boucle3') l3Capture(); if (d.pt === 'vivant' && d.jeu) gzJouable(); pasRender(); return; }   // v0.12: the time of the sign
+  if (d.pnc) { l3Capture(); ANIM.T = 0; flash('Forme neutre = l\'état actuel'); return; }
   if (d.pe) {
     if (d.pe === 'voir') { ANIM.T = 0; ANIM.loop = true; if (!playing) togglePlay(); PAS.done.fin = 'vu'; pasRender(); }
     if (d.pe === 'export') { document.getElementById('iExp').click(); PAS.done.fin = 'exporté'; pasRender(); }
@@ -3215,7 +3524,7 @@ document.getElementById('pas').addEventListener('click', e => {
 document.getElementById('pasDel').onclick = () => pasErase();
 document.getElementById('iDel').onclick = () => pasErase();
 document.getElementById('lvl').style.display = UI.st === 'generateur' ? 'none' : '';
-document.getElementById('pas').addEventListener('input', e => { const k = e.target.dataset.pqv; if (!k || !PAS.b) return; const v = +e.target.value; for (const o of PAS.g) { o.q[k].v = v; applyQualities(o); } PAS.q = JSON.parse(JSON.stringify(PAS.b.q)); e.target.nextElementSibling.textContent = fmtV(v, +e.target.step); });
+document.getElementById('pas').addEventListener('input', e => { if (e.target.dataset.l3) { L3[e.target.dataset.l3] = +e.target.value / 100; e.target.nextElementSibling.textContent = e.target.value + ' %'; return; } const k = e.target.dataset.pqv; if (!k || !PAS.b) return; const v = +e.target.value; for (const o of PAS.g) { o.q[k].v = v; applyQualities(o); } PAS.q = JSON.parse(JSON.stringify(PAS.b.q)); e.target.nextElementSibling.textContent = fmtV(v, +e.target.step); });
 pasRender();
 /* FORM — an object can change its form at any time (point ↔ cercle ↔ trait ↔ polygone), even animated: its matter, its
    animation (keys, adherence), its behaviour and its name follow; the size too. (Control points are dropped: they were
@@ -3885,7 +4194,8 @@ async function exportIdeogram() {
   await new Promise(r => setTimeout(r, 30));
   const sub = Math.max(1, Math.ceil(60 / fps)), dt = 1 / fps / sub;
   ANIM.T = 0;
-  for (let i = 0; i < N * sub; i++) step(dt);   // a settling cycle: the physics is in its loop
+  if (L3.on) l3SnapAll();   // v0.12: the cycle starts from the neutral form and comes back to it: no settling needed
+  else for (let i = 0; i < N * sub; i++) step(dt);   // a settling cycle: the physics is in its loop
   ANIM.T = 0; EVT.length = 0;
   const off = document.createElement('canvas'); off.width = off.height = res; const oc = off.getContext('2d');
   const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1, side = Math.min(cv.width, cv.height);
@@ -3907,7 +4217,7 @@ async function exportIdeogram() {
   if (OPS.host && OPS.host.toBoard) {   // inside the UST Player: the cycle goes straight to the board's catalogue (a USTi that remembers its scene)
     const nm = (bodies.find(b => b.label && b.label.startsWith('Idéogramme')) || {}).label || 'USTp.2';
     fromJSON(snap); Object.assign(view, V); ANIM.T = T0; if (wasPlaying && !playing) togglePlay();
-    try { OPS.host.toBoard({ name: nm.replace('Idéogramme · ', 'USTp.2 · '), frames: files.urls || [], fps, scene: snap, replaceId: OPS.host.itemId || null }); flash('Envoyé au board du player : ' + N + ' images (' + fps + ' i/s)'); }
+    try { OPS.host.toBoard({ name: nm.replace('Idéogramme · ', 'USTp.2 · '), frames: files.urls || [], fps, scene: snap, replaceId: OPS.host.itemId || null, live: L3.mode === 'vivant' }); flash('Envoyé au board du player : ' + N + ' images (' + fps + ' i/s)'); }
     catch (e) { flash('Envoi au board impossible : ' + e.message); }
     return { frames: N };
   }
@@ -3966,6 +4276,7 @@ document.getElementById('bExport').onclick = () => exportIdeogram();
  * 10. LOOP
  * ===================================================================================================================== */
 function frame(t) {
+  if (GZ.busy || LIVE.on) { lastT = t; requestAnimationFrame(frame); return; }   // v0.12: proposals being computed / live sign driven by the player
   const dtr = Math.min(.05, (t - lastT) / 1000); lastT = t; fps += ((1 / Math.max(dtr, 1e-3)) - fps) * .05;
   sndTick(Math.min(.05, dtr || 1 / 60));
   sndSyncTick();
@@ -4089,7 +4400,7 @@ cv.addEventListener('pointerdown', () => undoPush(), true);
 tl.addEventListener('pointerdown', () => undoPush(), true);
 addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) undoPush(true); }, true);
 document.getElementById('bOps').onclick = () => opPanel();
-window.USTP2 = { ...USTP2_HOST, opVal, opEff, get sel() { return sel; }, OPS, modApply, opVal, modLink, modUnlink,  keyRank, toS, get playing() { return playing; }, view, TLc: () => TL.curves || [], tX, recFromSamples, rigidFit, undo, redo, UNDO, applyQualities, qFromMat, QUAL, get PAS() { return PAS; }, compliance, rigidity,  frameWalls, frameWrap, readWords, applyWords, schaeffer, suggestUST, UST, rebake, INTERP, IDEO, newIdeogram, exportIdeogram, closeLoop, sndBake, fftDb, SND, sndAnalyse, KEYS, gameControl, ANIM, EVT, keySet, ensureAnim, addHandle, evalPose, rdpKeys, recFromSamples, TUNE, get bodies() { return bodies; }, get sel() { return sel; }, step, loadScene, W, view, toJSON, fromJSON, aggregates, agg };   // for tests
+window.USTP2 = { ...USTP2_HOST, L3, GZ, LIVE, l3Capture, l3SnapAll, gzRecipes, gzApply, gzPropose, opVal, opEff, get sel() { return sel; }, OPS, modApply, opVal, modLink, modUnlink,  keyRank, toS, get playing() { return playing; }, view, TLc: () => TL.curves || [], tX, recFromSamples, rigidFit, undo, redo, UNDO, applyQualities, qFromMat, QUAL, get PAS() { return PAS; }, compliance, rigidity,  frameWalls, frameWrap, readWords, applyWords, schaeffer, suggestUST, UST, rebake, INTERP, IDEO, newIdeogram, exportIdeogram, closeLoop, sndBake, fftDb, SND, sndAnalyse, KEYS, gameControl, ANIM, EVT, keySet, ensureAnim, addHandle, evalPose, rdpKeys, recFromSamples, TUNE, get bodies() { return bodies; }, get sel() { return sel; }, step, loadScene, W, view, toJSON, fromJSON, aggregates, agg };   // for tests
 requestAnimationFrame(frame);
 </script>
 </body>

@@ -93,6 +93,19 @@ UST.graph.adapter('point', () => Object.keys(asgn).filter(i => asgn[i] && asgn[i
   } };
 }));
 
+// ---- live USTp.2 signs (v121): their physics, live
+UST.graph.adapter('u2live', () => uiL.filter(u => u.live && U2LIVE.get(u.id) && U2LIVE.get(u.id).win).map(u => {
+  const w = U2LIVE.get(u.id).win, cur = k => { try { const q = w.USTP2.liveParams().find(x => x.k === k); return q ? q.v : 0; } catch (e) { return 0; } }, params = {};
+  let list = []; try { list = w.USTP2.liveParams(); } catch (e) {}
+  for (const q of list) {
+    const set = v => { try { w.USTP2.liveSet(q.k, v); } catch (e) {} };
+    if (q.type === 'trigger') params[q.k] = { label: q.label, type: 'trigger', get: () => 0, set };
+    else if (q.type === 'bool') params[q.k] = UST.P.bool(q.label, () => !!cur(q.k), set);
+    else params[q.k] = UST.P.fn(q.label, () => cur(q.k), set, q.min, q.max, q.step);
+  }
+  return { id: 'u2live:' + u.id, label: '◈ ' + u.name, params };
+}));
+
 /** Per frame (main loop, SECTION 12): the params linked at the graph level follow their operator of the project bank. */
 graphTick = function () {
   if (!Object.keys(UST.graph.links()).length) return;

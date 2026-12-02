@@ -32,12 +32,14 @@ Phase 1 = this version. Tick items here when they are done.
 
 | Covered (v120) | Next adapters (phase 2) |
 |---|---|
-| transport, operators, FX, planes, board points | master FX (`mFx`), outputs (13l), USTc species settings, the active USTp's shapes / motions (through `GEN`), USTp.2 bodies and matter (through `USTP2`), tableaux and sequences (cues as `trigger`) |
+| transport, operators, FX, planes, board points, live USTp.2 signs (v121) | master FX (`mFx`), outputs (13l), USTc species settings, the active USTp's shapes / motions (through `GEN`), USTp.2 bodies and matter (through `USTP2`), tableaux and sequences (cues as `trigger`) |
 
 ## Roadmap
 
 **Phase 1 — v120 (done)**: sources + build, shared operators, graph core + adapters, MIDI, OSC bridge, remote page, JSON,
 graph panel, docs.
+
+**v121**: USTp.2 time modes (neutre › signe › neutre, cycle libre, vivant, jouable), automatic generation, live signs on the board.
 
 **Phase 2 — uniform UI**
 - FX ◇ and USTp.2 links → graph links (U1); one bank editor (U2); button and widget classes merged (U3, U4, U7).
