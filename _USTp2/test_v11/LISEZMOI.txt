@@ -1,0 +1,12 @@
+USTp.2 — v0.11 (test) — intégré au UST Player v119
+
+OPÉRATEURS PRÉCIS
+- Toutes les valeurs d'un opérateur (fois par cycle, durée, décalage, attaque / déclin / maintien / relâche, courbe, grain,
+  pas, glissé, largeur…) et d'un branchement (de, à, écart, profondeur) sont des boîtes numériques comme dans le UST Player :
+  glisser haut / bas (le chiffre pressé règle le pas), clic pour taper (une valeur hors plage élargit la plage),
+  clic droit pour régler minimum, maximum et pas.
+- Chacune a son ◇ : un autre opérateur peut la piloter (ex. une Rampe qui accélère un LFO, un Bruit sur la profondeur
+  d'un ADSR). Les boucles sont impossibles (un opérateur ne peut pas se piloter, même par un détour).
+- La courbe d'aperçu montre l'opérateur avec ses paramètres pilotés ; « Branché sur » liste aussi qui le pilote.
+- Une scène garde tous les opérateurs dont elle a besoin, y compris ceux qui en pilotent d'autres.
+(le reste : voir test_v10)
