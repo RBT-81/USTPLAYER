@@ -1,5 +1,51 @@
 # Changelog
 
+## v126 — performance of the outputs, monitor
+- **Render scale of the outputs** (main output, separate outputs, « FX board » view): 100 / 75 / 50 / 35 % or **Auto** (lowered when
+  the frames are late and the scene costs, raised again when there is room); the windows stretch the image to their size. The FX
+  cost in proportion to the pixels: at 50 % the scene + FX cost about 2.5× less (measured: 10 → 4 ms per frame, main loop 16 → 7 ms).
+- Software pixel FX (Safari / Firefox) can be computed at ½ resolution.
+- A hidden / minimised output window is no longer painted.
+- **⚡ Perf** monitor (top bar): images/s, main-loop time per frame (CPU, share of the 16.7 ms budget, worst), time of the scene + FX
+  and of each output, late frames (GPU / compositor pressure), long tasks, JS memory (Chrome), memory of the canvases, GPU name,
+  graph of the last 3 seconds; the settings (render scale, software FX, light board while projecting) are kept.
+
+## v125 — TMN: generation « Slonimsky »
+- The generator of the residency « Le rêve de l'automate » (LAN, _SLONIMSKY TEST): **slon_gen.js** (35 pattern types after the
+  contents of Slonimsky's Thesaurus — equal-division progressions, heptatonic / pentatonic scales, arpeggios, bitonal, twelve-tone,
+  partitions, mirrors, permutations, canons, harmonizations… + maqam / makam / raga) and the composition layer of **slon_gen_V2a.js**
+  (cells over bars, pauses, regularity, density, variation, seed) — included unchanged in `src/js/675_s21b_tmn_slonimsky.js`.
+- « Générer » band of the TMN editor: type, fundamental, scale (scales, set classes, Arabic maqam ¼ tone, Turkish makam, ragas
+  equal / just, 72 melakarta), degree, direction, cell, octaves, stride; bars, note value, regularity, density, rests, line / cells,
+  variation, seed 🎲; « Tout au hasard » (with the type or not); auto-regeneration.
+- The result is written as notation: spelling in the key, chords, rests, quarter tones (mi ¼♭…), on the active staff (replace / add)
+  or on **every staff by register** (piano, choir, quartet). Settings kept per TMN.
+- Editor: short values get more room.
+
+## v124 — TMN: animated notes
+- **Notes animées** (editor › « Notes animées »): the whole note moves as an object — head, stem, flags, accidentals, dots, rests —
+  « pendant la lecture » (while it sounds) or « en continu » (all the time, each note on a cycle of its own duration).
+- Movement: the note's own (menu Mouvement) or one given to **all the notes** (« Souffle » = light breathing, or any movement of the
+  taxonomies: UST, gestures, Laban, living); **intensity** 0…3; **reaction to the attack** (jump, pulse, glow when the note sounds).
+- Same on the board and in the catalogue thumbnails; graph params `amode`, `aamp` (MIDI / OSC).
+- **Signs as heads resizable**: « Signe › taille » (0.2 … 6), keys [ ], Alt + wheel on the note; « retirer ». The sign is cropped to
+  what it draws (its box, grown over its first seconds to keep its own motion) and fitted to the head.
+
+## v123 — TMN: a tab of the board, systems, movements, textures, contemporary notation, reading cursors
+- The TMN editor is a **tab of the board** (docked) or a floating window, like the USTp / USTp.2 editors (⧉ – ×, Escape tucks it away).
+- **Systems**: solo, duo, piano (brace, m.d. / m.g.), chœur S A T B, quatuor à cordes (bracket); each staff has its clef and its
+  GM instrument and its own MIDI channel. **Length in bars** (0 = from the notes; the loop lasts this length).
+- **Movements of the notes** (menu « Mouvement »): the 19 UST (Delalande, MIM), instrumental gestures (glissandi, trill, mordent,
+  vibrato, tremolo, rebound, bisbigliando), Laban efforts, movements of the living, an LFO or a project operator ◇. The trajectory
+  is drawn through the note (graphic notation), the head travels along it while it sounds, and the built-in synth follows the pitch.
+- **Textures** (diffusion, particles, hatchings, cloud, weft, sparkle), animated around the note and heard (grains, tremolo, cloud…).
+- **Contemporary notation**: heads × ◇ △ □ / (noise, harmonic…), quarter tones ¼♭ ¾♭ ¼♯ ¾♯ (heard: cents / pitch bend), cluster,
+  glissando to the next note, dynamics ppp … fff (velocity), fermata.
+- **Reading cursors**, combinable or all off: line, light, bouncing ball, sounding notes, current bar; **scrolling** score under a fixed
+  reading point (board).
+- Signs of the catalogue (USTp, USTa, USTi, USTp.2) dragged onto a note become its head (and float by default).
+- v122 TMN are converted automatically (one staff).
+
 ## v122 — TMN: small blocks of musical notation (first version, for a demo)
 - New catalogue tab **♫ TMN** (+ Nouveau TMN): a short score — clef (sol, sol 8vb, fa, ut 1re / 3e / 4e, percussion),
   key signature (7♭ … 7♯), metre, notes / chords / rests, durations (ronde … triple croche, dotted), accidentals (♭♭ ♭ ♮ ♯ ×).

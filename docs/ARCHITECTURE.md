@@ -154,7 +154,7 @@ binds the graph to the player. Interfaces (MIDI, OSC, tablet, JSON, a future 3D 
 | `src/js/640_s13u_fx_order_drag_the_cards_of_the_list_view.js` | 13u FX ORDER — drag the cards of the list view to reorder the chain (v116) |
 | `src/js/650_s13u_b_fx_nodes.js` |  |
 | `src/js/660_s13q_i18n_interface_fr_en_v109.js` | 13q I18N : interface FR / EN (v109) |
-| `src/js/670_s21_tmn_notation.js` | SECTION 21 — TMN: small blocks of musical notation (v122, first version for a demo) |
+| `src/js/670_s21_tmn_notation.js` | SECTION 21 — TMN: blocks of musical notation (v122 → v123): editor tab, systems, movements, textures, cursors, sound |
 | `src/js/900_graph_adapters.js` | SECTION 90 — GRAPH ADAPTERS (v120): the player plugged into UST.graph (src/js/005_core_graph.js) |
 | `src/js/910_interface_midi.js` | SECTION 91 — MIDI (v120): any param of the graph on a knob, a fader or a pad (Web MIDI, Chrome / Edge) |
 | `src/js/920_interface_bridge.js` | SECTION 92 — BRIDGES (v120): the graph opened to other programs and other screens |

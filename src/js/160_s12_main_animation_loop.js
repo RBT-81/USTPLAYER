@@ -42,6 +42,7 @@ window.__ustPump = () => { const g = loopNext._go; if (g) g(); };
 (function loop(ts) {
   // dt in seconds, capped at 50 ms so a background tab doesn't cause one giant time jump.
   const dt = prevT ? Math.min((ts - prevT) / 1000, .05) : 0.016;
+  if (window.PERF_READY) perfFrameStart(ts);   // v126: monitor (SECTION 22)
   prevT = ts;
   // Advance the clocks. gBeat is INTEGRATED from the tempo (not gT*bpm/60) so changing BPM live never makes it jump.
   gT += dt;
@@ -134,6 +135,7 @@ window.__ustPump = () => { const g = loopNext._go; if (g) g(); };
   // Glide the anchor points toward their target positions.
   aPTs(dt);
   brdTick();  // v89: rotating figure, deferred replacements, tableaux / sequence
+  if (window.PERF_READY) perfFrameEnd();
   loopNext(loop);   // v80: paced by whichever window is visible
 })();
 

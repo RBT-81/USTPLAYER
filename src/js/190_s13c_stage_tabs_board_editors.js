@@ -12,6 +12,7 @@
 
 /** Is this editor on screen right now? Floating = always; docked = only in its own tab. */
 function stageVisible(kind) {
+  if (kind === 'tmn') return !!window.TMN_READY && !!TMNE.item && (TMNE.docked ? stageTab === 'tmn' : !edHidden.tmn);   // v123: the TMN editor (SECTION 21)
   if (kind === 'u2') return typeof u2O !== 'undefined' && u2O && (u2Max ? stageTab === 'u2' : !edHidden.u2);
   if (kind === 'syn') return sO && (sPanelMax ? stageTab === 'syn' : !edHidden.syn);
   return animEdOpen && (aeMax ? stageTab === 'ae' : !edHidden.ae);
@@ -23,6 +24,7 @@ function stageApplyVis() {
   const ov = document.getElementById('anim-ed-ov');
   if (ov) ov.style.display = stageVisible('ae') ? 'flex' : 'none';
   { const h = document.getElementById('u2-host'); if (h) h.style.display = stageVisible('u2') ? '' : 'none'; }
+  { const h = document.getElementById('tmn-host'); if (h) h.style.display = stageVisible('tmn') ? '' : 'none'; }
   if (typeof winSync === 'function') winSync();  // the floating parts of the USTp editor follow its visibility
 }
 
@@ -33,6 +35,7 @@ function stageRaise(kind) {
   sHost.style.zIndex = kind === 'syn' ? '65' : '';
   if (ov) ov.style.zIndex = kind === 'ae' ? '70' : '';
   { const h = document.getElementById('u2-host'); if (h) h.style.zIndex = kind === 'u2' ? '72' : ''; }
+  { const h = document.getElementById('tmn-host'); if (h) h.style.zIndex = kind === 'tmn' ? '74' : ''; }
 }
 
 /** Rebuilds the tab bar from the editors' open flags. */
@@ -51,6 +54,7 @@ function stageTabsRender() {
     off: !sPanelMax && edHidden.syn
   });
   if (typeof u2O !== 'undefined' && u2O) tabs.push({ id: 'u2', label: 'USTp.2 - ' + u2Name(), docked: u2Max, off: !u2Max && edHidden.u2 });
+  if (window.TMN_READY && TMNE.item) tabs.push({ id: 'tmn', label: 'TMN - ' + TMNE.item.name, docked: TMNE.docked, off: !TMNE.docked && edHidden.tmn });   // v123
   if (animEdOpen) {
     const u = uaL.find(x => x.id === animEdId);
     tabs.push({
@@ -93,8 +97,8 @@ function stageTabsRender() {
  */
 function stageSync(tab) {
   if (tab === 'board') stageTab = 'board';
-  else if (tab === 'syn' || tab === 'ae' || tab === 'u2') {
-    if (tab === 'syn' ? sPanelMax : tab === 'u2' ? u2Max : aeMax) {
+  else if (tab === 'syn' || tab === 'ae' || tab === 'u2' || tab === 'tmn') {
+    if (tab === 'syn' ? sPanelMax : tab === 'u2' ? u2Max : tab === 'tmn' ? TMNE.docked : aeMax) {
       stageTab = tab;
       stageFront = tab;
     } else {
@@ -106,15 +110,18 @@ function stageSync(tab) {
   if (stageTab === 'syn' && !(sO && sPanelMax)) stageTab = 'board';
   if (stageTab === 'ae' && !(animEdOpen && aeMax)) stageTab = 'board';
   if (stageTab === 'u2' && !(typeof u2O !== 'undefined' && u2O && u2Max)) stageTab = 'board';
+  if (stageTab === 'tmn' && !(window.TMN_READY && TMNE.item && TMNE.docked)) stageTab = 'board';
   stageApplyVis();
   stageTabsRender();
   if (stageVisible('ae')) aeFitCanvas();
+  if (stageVisible('tmn')) setTimeout(tmnEdRender, 0);
   // A docked USTp editor shown again after being hidden has a viewport size to recompute.
   if (stageVisible('syn') && sWkAuto && typeof pcRefresh === 'function') pcRefresh();
 }
 
 /** Closes an editor from its tab (discards the draft, like 'Annuler'), after a confirmation. */
 function stageCloseTab(kind) {
+  if (kind === 'tmn') { tmnEdClose(); return; }   // v123: a TMN is applied live, nothing to discard
   uiConfirm("Fermer l'éditeur sans appliquer les modifications ?", () => {
     if (kind === 'syn') cSyn(false);
     else if (kind === 'u2') u2Close(false);
@@ -130,6 +137,7 @@ document.getElementById('stage-tabs').addEventListener('click', function(e) {
   }
   const md = e.target.closest('[data-mode]');
   if (md) {
+    if (md.dataset.mode === 'tmn') { TMNE.el.querySelector('[data-a="dock"]').click(); return; }
     const b = document.getElementById(md.dataset.mode === 'syn' ? 'syn-max' : md.dataset.mode === 'u2' ? 'u2-max' : 'ae-max');
     if (b) b.click();
     return;
@@ -138,7 +146,7 @@ document.getElementById('stage-tabs').addEventListener('click', function(e) {
   if (tb) {
     const k = tb.dataset.tab;
     // A click on the tab of a FLOATING editor that is on screen tucks it away; on a tucked one it brings it back.
-    if (((k === 'syn' && !sPanelMax) || (k === 'ae' && !aeMax) || (k === 'u2' && !u2Max)) && stageVisible(k)) stageRetract(k);
+    if (((k === 'syn' && !sPanelMax) || (k === 'ae' && !aeMax) || (k === 'u2' && !u2Max) || (k === 'tmn' && !TMNE.docked)) && stageVisible(k)) stageRetract(k);
     else stageSync(k);
   }
 });
@@ -149,7 +157,7 @@ document.getElementById('stage-tabs').addEventListener('click', function(e) {
  * Triggered by the title-bar button, a click on the tab of a floating editor, or Escape.
  */
 function stageRetract(kind) {
-  if (kind === 'syn' ? sPanelMax : kind === 'u2' ? u2Max : aeMax) {
+  if (kind === 'syn' ? sPanelMax : kind === 'u2' ? u2Max : kind === 'tmn' ? TMNE.docked : aeMax) {
     stageSync('board');
     return;
   }

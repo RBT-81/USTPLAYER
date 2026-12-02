@@ -507,12 +507,13 @@ function fxComposite(off, list, key, scl, outId) {
   let src = off;
   list.forEach(f => { const fn = FXT[f.type].g === 'comp' && FX_COMP[f.type]; if (fn) { try { src = fn(src, f, st, W, H, scl || 1) || src; } catch (e) {} } });
   if (!FX_URL_OK && list.some(f => FX_PIX[f.type])) {
+    const ps = window.PERF_READY ? perfPixScale() : 1, pw = Math.max(1, Math.round(src.width * ps)), ph = Math.max(1, Math.round(src.height * ps));   // v126: pixels in software at a reduced size
     const t2 = fxPixCanvas(doc, Math.max(src.width, src.height), 'comp'), x2 = t2.getContext('2d', { willReadFrequently: true });
-    x2.setTransform(1, 0, 0, 1, 0, 0); x2.clearRect(0, 0, t2.width, t2.height); x2.drawImage(src, 0, 0);
-    x2.putImageData(fxPixApply(x2.getImageData(0, 0, src.width, src.height), list), 0, 0);
+    x2.setTransform(1, 0, 0, 1, 0, 0); x2.clearRect(0, 0, t2.width, t2.height); x2.drawImage(src, 0, 0, pw, ph);
+    x2.putImageData(fxPixApply(x2.getImageData(0, 0, pw, ph), list), 0, 0);
     const c3 = fxPixCanvas(doc, 1, 'comp' + src.width + 'x' + src.height);
     if (c3.width !== src.width || c3.height !== src.height) { c3.width = src.width; c3.height = src.height; }
-    const x3 = c3.getContext('2d'); x3.clearRect(0, 0, c3.width, c3.height); x3.drawImage(t2, 0, 0, src.width, src.height, 0, 0, src.width, src.height);
+    const x3 = c3.getContext('2d'); x3.clearRect(0, 0, c3.width, c3.height); x3.drawImage(t2, 0, 0, pw, ph, 0, 0, src.width, src.height);
     src = c3;
   }
   return { src, filter: FX_CANVAS_FILTER ? fxFilter(doc, list, scl, !FX_URL_OK) : '' };

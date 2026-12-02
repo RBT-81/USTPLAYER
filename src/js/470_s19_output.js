@@ -89,7 +89,8 @@ function ewPaint(win, S, outId) {
     if (!ec) return;
     // v95: the bitmap never has more pixels than the output resolution (a full screen on a large / retina display is stretched by
     // the browser instead of painted pixel by pixel: Firefox paints canvases in software on many Macs).
-    const vw = win.innerWidth, vh = win.innerHeight, q = Math.min(1, Math.sqrt((outW * outH) / Math.max(1, vw * vh)));
+    if (win.document.hidden) return;   // v126: a minimised / hidden output window is not painted
+    const vw = win.innerWidth, vh = win.innerHeight, q = Math.min(1, Math.sqrt((outW * outH) / Math.max(1, vw * vh))) * (window.PERF_READY ? perfScale() : 1);   // v126: render scale (SECTION 22)
     const W = Math.max(1, Math.round(vw * q)),
       H = Math.max(1, Math.round(vh * q));
     if (ec.width !== W || ec.height !== H) {

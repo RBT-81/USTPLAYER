@@ -103,7 +103,7 @@ function pvFxTick() {
     c.id = 'pv-fx';
     oa.insertBefore(c, document.getElementById('meta-layer'));
   }
-  const k = Math.max(.2, Math.min(1, zoom * (window.devicePixelRatio || 1), 1280 / Math.max(1, outW))), W = Math.max(2, Math.round(outW * k)), H = Math.max(2, Math.round(outH * k));
+  const k = Math.max(.15, Math.min(1, zoom * (window.devicePixelRatio || 1), 1280 / Math.max(1, outW)) * (window.PERF_READY ? perfScale() : 1)), W = Math.max(2, Math.round(outW * k)), H = Math.max(2, Math.round(outH * k));
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   c.style.width = outW + 'px'; c.style.height = outH + 'px';
   const x = c.getContext('2d');

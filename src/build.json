@@ -1,5 +1,5 @@
 {
- "version": "v122",
+ "version": "v126",
  "title": "UST Player",
  "manifest": {
   "css": [
@@ -31,7 +31,8 @@
    "css/25_css12_board_figures_replacement_tableaux.css",
    "css/26_css13_board_point_menu.css",
    "css/27_graph_panel.css",
-   "css/28_tmn.css"
+   "css/28_tmn.css",
+   "css/29_perf.css"
   ],
   "js": [
    "js/000_prelude.js",
@@ -103,10 +104,12 @@
    "js/650_s13u_b_fx_nodes.js",
    "js/660_s13q_i18n_interface_fr_en_v109.js",
    "js/670_s21_tmn_notation.js",
+   "js/675_s21b_tmn_slonimsky.js",
    "js/900_graph_adapters.js",
    "js/910_interface_midi.js",
    "js/920_interface_bridge.js",
-   "js/930_graph_panel.js"
+   "js/930_graph_panel.js",
+   "js/940_s22_perf_monitor.js"
   ]
  },
  "embed": {
